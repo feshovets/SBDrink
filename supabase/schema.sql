@@ -27,7 +27,10 @@ insert into drink_kinds (kind, label, icon, color, volume_ml, abv, points, is_al
   ('beer',   'Пиво',  'beer', '#e8a21a', 500, 5,  2, true, 0),
   ('whisky', 'Віскі', 'whisky', '#b8641c',  50, 40, 3, true, 1),
   ('jager',  'Єгер',  'jager', '#2f7d4f',  40, 35, 3, true, 2),
-  ('wine',   'Вино',  'wine', '#b3264f', 150, 12, 2, true, 3);
+  ('wine',   'Вино',  'wine', '#b3264f', 150, 12, 2, true, 3),
+  ('gin',       'Джин',       'highball',  '#3fa7a3',  50, 40, 3, true, 4),
+  ('champagne', 'Шампанське', 'champagne', '#e7c458', 125, 12, 2, true, 5),
+  ('nalyvka',   'Наливка',    'bottle',    '#a8203a',  50, 25, 2, true, 6);
 
 create table drinks (
   id uuid primary key default gen_random_uuid(),

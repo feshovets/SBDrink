@@ -11,6 +11,7 @@ import { kindTint } from "@/lib/kinds";
 import { Avatar } from "./Avatar";
 import { Hero } from "./Hero";
 import { SiteHeader } from "./SiteHeader";
+import { TopKinds } from "./TopKinds";
 import { DrinkIcon } from "./DrinkIcon";
 
 const MILESTONE = 25; // a little confetti burst every 25 drinks
@@ -52,26 +53,18 @@ export function Leaderboard() {
   return (
     <>
       <div className="lights-strip" />
-      <main className="mx-auto flex min-h-screen w-full max-w-[1200px] flex-col gap-6 px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-4 md:gap-9 md:px-10 md:pt-6">
+      <main className="mx-auto flex min-h-screen w-full max-w-[1200px] flex-col gap-6 px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-4 md:gap-8 md:px-10 md:pt-6">
         <SiteHeader />
 
         <Hero />
 
-        <section className="grid grid-cols-3 gap-2 md:gap-4">
+        <section className="panel grid grid-cols-3 divide-x divide-white/10 py-4 md:py-6">
           <Stat label={t("stat.drinks")} value={String(totals.drinks)} accent />
           <Stat label={t("stat.litres")} value={totals.litres.toFixed(1)} />
           <Stat label={t("stat.pure")} value={Math.round(totals.pureMl).toString()} />
         </section>
 
-        <section className="flex flex-wrap gap-2">
-          {kinds.map((k) => (
-            <span key={k.kind} className="chip flex items-center gap-2 px-3 py-1.5 text-sm" style={{ color: kindTint(k.color) }}>
-              <DrinkIcon name={k.icon} className="h-6 w-6" />
-              <span className="font-semibold text-white/85">{k.label}</span>
-              <b className="text-base text-white">{totals.byKind[k.kind] ?? 0}</b>
-            </span>
-          ))}
-        </section>
+        <TopKinds kinds={kinds} counts={totals.byKind} />
 
         <div className="grid flex-1 gap-8 lg:grid-cols-[1fr_320px] lg:gap-10">
           <section>
@@ -165,13 +158,13 @@ export function Leaderboard() {
 
 function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
-    <div className="panel p-3 md:p-6">
-      <p className="section-label">{label}</p>
+    <div className="min-w-0 px-3 first:pl-4 last:pr-4 md:px-6 md:first:pl-6 md:last:pr-6">
+      <p className="truncate text-xs font-semibold text-white/60 md:text-sm">{label}</p>
       <motion.p
         key={value}
-        initial={{ scale: 1.15 }}
+        initial={{ scale: 1.12 }}
         animate={{ scale: 1 }}
-        className={`mt-1 origin-left text-3xl sm:text-4xl md:text-6xl ${accent ? "score" : "num text-white"}`}
+        className={`mt-2 origin-left text-3xl leading-none sm:text-4xl md:text-5xl ${accent ? "score" : "num text-white"}`}
       >
         {value}
       </motion.p>

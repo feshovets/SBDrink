@@ -34,7 +34,7 @@ function demoMe(points: number): Me {
   };
 }
 
-export function PlayerView({ token }: { token: string }) {
+export function PlayerView({ token, preview = false }: { token: string; preview?: boolean }) {
   const t = useT();
   const { kinds, byId } = useKinds();
   const demo = !hasSupabase;
@@ -129,13 +129,13 @@ export function PlayerView({ token }: { token: string }) {
   }
 
   useEffect(() => {
-    if (demo || !me) return;
+    if (preview || demo || !me) return;
     try {
       localStorage.setItem(TOKEN_KEY, token);
     } catch {}
-  }, [demo, me, token]);
+  }, [preview, demo, me, token]);
 
-  const shell = "min-h-screen text-white";
+  const shell = preview ? "text-white" : "min-h-screen text-white";
 
   if (invalid) {
     return <main className={`${shell} w-full p-6`}>{t("invalidLink")}</main>;
@@ -144,10 +144,18 @@ export function PlayerView({ token }: { token: string }) {
 
   return (
     <main className={shell}>
-      <div className="lights-strip" />
-      <div className="mx-auto flex max-w-md flex-col gap-4 px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-4">
-        <SiteHeader />
-        <p className="section-label mt-2">{t("yourDash")}</p>
+      {!preview && <div className="lights-strip" />}
+      <div
+        className={`mx-auto flex max-w-md flex-col gap-4 ${
+          preview ? "" : "px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-4"
+        }`}
+      >
+        {!preview && (
+          <>
+            <SiteHeader />
+            <p className="section-label mt-2">{t("yourDash")}</p>
+          </>
+        )}
 
         <div className="panel flex items-center gap-4 p-4">
           <Avatar name={me.player.name} url={me.player.avatar_url} size={64} />
@@ -200,17 +208,21 @@ export function PlayerView({ token }: { token: string }) {
           ))}
         </div>
 
-        <p className="min-h-6 text-sm font-semibold text-gold">{msg}</p>
+        {!preview && (
+          <>
+            <p className="min-h-6 text-sm font-semibold text-gold">{msg}</p>
 
-        <div className="flex flex-col gap-3">
-          <button onClick={undo} className="btn-game min-h-12 p-3">
-            {t("undo")}
-          </button>
-          <label className="btn-game flex min-h-12 cursor-pointer items-center justify-center p-3 text-center">
-            {t("photo")}
-            <input type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
-          </label>
-        </div>
+            <div className="flex flex-col gap-3">
+              <button onClick={undo} className="btn-game min-h-12 p-3">
+                {t("undo")}
+              </button>
+              <label className="btn-game flex min-h-12 cursor-pointer items-center justify-center p-3 text-center">
+                {t("photo")}
+                <input type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
+              </label>
+            </div>
+          </>
+        )}
       </div>
     </main>
   );

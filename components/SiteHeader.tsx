@@ -11,16 +11,16 @@ export function SiteHeader() {
   const demo = !hasSupabase;
   return (
     <div className="relative z-30 flex items-center justify-between">
-      <Link href="/" aria-label="Scoutbytes">
-        <Brand />
-      </Link>
       <div className="flex items-center gap-3">
+        <Link href="/" aria-label="Scoutbytes">
+          <Brand />
+        </Link>
         <span className="live-tag">
           <i className={`dot ${demo ? "dot-demo" : ""}`} />
           {demo ? t("demoTag") : t("live")}
         </span>
-        <NavMenu />
       </div>
+      <NavMenu />
     </div>
   );
 }

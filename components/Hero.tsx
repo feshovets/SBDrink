@@ -63,12 +63,12 @@ function GlassI() {
 
 export function Hero() {
   return (
-    <h1 className="title-xmas relative mt-10 text-[3.6rem] sm:text-8xl md:mt-14 md:text-[8.5rem]">
+    <h1 className="title-xmas relative mt-8 text-[3.6rem] sm:text-8xl md:mt-12 md:text-[8.5rem]">
       <span className="block">
         Drink u
         <span className="relative inline-block">
           p
-          <SantaHat className="pointer-events-none absolute -top-[0.4em] left-[-0.27em] w-[1.15em] rotate-[3deg]" />
+          <SantaHat className="pointer-events-none absolute -top-[0.46em] left-[-0.38em] w-[1.25em] origin-[40%_80%] rotate-[9deg]" />
         </span>
       </span>
       <span className="ml-[0.9em] block whitespace-nowrap text-[0.62em] leading-[1.05]">

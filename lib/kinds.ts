@@ -28,6 +28,9 @@ export const DEFAULT_KINDS: KindDef[] = [
   { kind: "whisky", label: "Віскі", icon: "whisky", color: "#b8641c", ml: 50, abv: 40, points: 3, alcohol: true },
   { kind: "jager", label: "Єгер", icon: "jager", color: "#2f7d4f", ml: 40, abv: 35, points: 3, alcohol: true },
   { kind: "wine", label: "Вино", icon: "wine", color: "#b3264f", ml: 150, abv: 12, points: 2, alcohol: true },
+  { kind: "gin", label: "Джин", icon: "highball", color: "#3fa7a3", ml: 50, abv: 40, points: 3, alcohol: true },
+  { kind: "champagne", label: "Шампанське", icon: "champagne", color: "#e7c458", ml: 125, abv: 12, points: 2, alcohol: true },
+  { kind: "nalyvka", label: "Наливка", icon: "bottle", color: "#a8203a", ml: 50, abv: 25, points: 2, alcohol: true },
 ];
 
 export const toKindMap = (list: KindDef[]): KindMap => Object.fromEntries(list.map((k) => [k.kind, k]));
