@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import confetti from "canvas-confetti";
 import { motion } from "framer-motion";
 import { kindGradient, type KindDef } from "@/lib/kinds";
@@ -22,10 +22,10 @@ type Me = {
   chase: { name: string; gap: number } | null;
 };
 
-function demoMe(points: number): Me {
+function demoMe(points: number, name: string): Me {
   const rank = Math.max(1, 6 - Math.floor(points / 4));
   return {
-    player: { name: "Олена", avatar_url: null },
+    player: { name, avatar_url: null },
     points,
     alcohol: Math.floor(points / 2),
     rank,
@@ -34,21 +34,43 @@ function demoMe(points: number): Me {
   };
 }
 
-export function PlayerView({ token, preview = false }: { token: string; preview?: boolean }) {
+// Identify via a secret link token (/p/[token]) or Telegram initData (/me).
+export function PlayerView({
+  token,
+  initData,
+  demoName = "Олена",
+  preview = false,
+}: {
+  token?: string;
+  initData?: string;
+  demoName?: string;
+  preview?: boolean;
+}) {
   const t = useT();
   const { kinds, byId } = useKinds();
   const demo = !hasSupabase;
-  const [me, setMe] = useState<Me | null>(demo ? demoMe(0) : null);
+  const [me, setMe] = useState<Me | null>(demo ? demoMe(0, demoName) : null);
   const [invalid, setInvalid] = useState(false);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [pop, setPop] = useState<{ kind: string; n: number } | null>(null);
 
+  const authHeaders = useMemo<Record<string, string>>(
+    () => {
+      const h: Record<string, string> = {};
+      if (initData) h.Authorization = `tma ${initData}`;
+      return h;
+    },
+    [initData],
+  );
+
   const fetchMe = useCallback(async (): Promise<Me | null> => {
     if (demo) return null;
-    const r = await fetch(`/api/log?token=${encodeURIComponent(token)}`);
+    const r = await fetch(token ? `/api/log?token=${encodeURIComponent(token)}` : "/api/log", {
+      headers: authHeaders,
+    });
     return r.ok ? r.json() : null;
-  }, [token, demo]);
+  }, [token, authHeaders, demo]);
 
   const load = useCallback(
     () => fetchMe().then((d) => (d ? setMe(d) : setInvalid(true))),
@@ -76,14 +98,14 @@ export function PlayerView({ token, preview = false }: { token: string; preview?
       ? new Response(JSON.stringify({ ok: true }))
       : await fetch("/api/log", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...authHeaders },
           body: JSON.stringify({ token, kind }),
         });
     const j = await r.json();
     if (r.ok) {
       setMsg(t("logged", { kind: k.label }));
       setPop((p) => ({ kind, n: (p?.n ?? 0) + 1 }));
-      if (demo) setMe((m) => demoMe((m?.points ?? 0) + (byId[kind]?.points ?? 0)));
+      if (demo) setMe((m) => demoMe((m?.points ?? 0) + (byId[kind]?.points ?? 0), demoName));
       navigator.vibrate?.(40);
       confetti({
         particleCount: 45,
@@ -104,13 +126,13 @@ export function PlayerView({ token, preview = false }: { token: string; preview?
 
   async function undo() {
     if (demo) {
-      setMe((m) => demoMe(Math.max(0, (m?.points ?? 0) - 2)));
+      setMe((m) => demoMe(Math.max(0, (m?.points ?? 0) - 2), demoName));
       setMsg(t("undone"));
       return;
     }
     await fetch("/api/log", {
       method: "DELETE",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders },
       body: JSON.stringify({ token }),
     });
     setMsg(t("undone"));
@@ -121,15 +143,15 @@ export function PlayerView({ token, preview = false }: { token: string; preview?
     if (!file || demo) return;
     const blob = await squareJpeg(file);
     const fd = new FormData();
-    fd.set("token", token);
+    if (token) fd.set("token", token);
     fd.set("file", new File([blob], "a.jpg", { type: "image/jpeg" }));
-    const r = await fetch("/api/avatar", { method: "POST", body: fd });
+    const r = await fetch("/api/avatar", { method: "POST", headers: authHeaders, body: fd });
     setMsg(r.ok ? t("photoOk") : t((await r.json()).error ?? "genericErr"));
     load();
   }
 
   useEffect(() => {
-    if (preview || demo || !me) return;
+    if (preview || demo || !me || !token) return;
     try {
       localStorage.setItem(TOKEN_KEY, token);
     } catch {}

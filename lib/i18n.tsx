@@ -78,6 +78,14 @@ const DICT = {
   confirmRemove: "Видалити {name} разом з усіма записами?",
   reset: "Скинути вечір",
   confirmReset: "Анулювати ВСІ напої для всіх?",
+  tgOpenTitle: "Відкрий це в Telegram",
+  tgOpenHint: "Вхід працює через Telegram Mini App. Відкрий бота і тапни меню.",
+  tgOpenBtn: "Відкрити бота",
+  tgAuthErr: "Не вдалося увійти через Telegram. Закрий і відкрий застосунок ще раз.",
+  onbTitle: "Як тебе показувати в таблиці?",
+  onbHint: "Ім'я і фото підтягнули з Telegram. Ім'я можна змінити.",
+  onbContinue: "Продовжити",
+  onbNameErr: "Ім'я: від 1 до 40 символів",
 } as const;
 
 export type Key = keyof typeof DICT;

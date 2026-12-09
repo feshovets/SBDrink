@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Exo_2, Manrope, Onest } from "next/font/google";
 import "./globals.css";
 import { Snow } from "@/components/Snow";
+import { TelegramScript } from "@/components/TelegramScript";
 
 const text = Onest({
   variable: "--font-onest",
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="game-bg flex min-h-full flex-col">
         <Snow />
         {children}
+        <TelegramScript />
       </body>
     </html>
   );
