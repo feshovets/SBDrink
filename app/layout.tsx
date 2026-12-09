@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Exo_2, Manrope, Onest } from "next/font/google";
 import "./globals.css";
 import { Snow } from "@/components/Snow";
+import { Providers } from "@/components/Providers";
 
 const text = Onest({
   variable: "--font-onest",
@@ -37,8 +38,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="uk" className={`${text.variable} ${display.variable} ${brand.variable} h-full antialiased`}>
       <body className="game-bg flex min-h-full flex-col">
-        <Snow />
-        {children}
+        <Providers>
+          <Snow />
+          {children}
+        </Providers>
       </body>
     </html>
   );

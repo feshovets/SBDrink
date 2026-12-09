@@ -77,7 +77,9 @@ export function TopKinds({ kinds, counts }: { kinds: KindDef[]; counts: Record<s
         {hidden > 0 && (
           <button
             onClick={() => setExpanded(!expanded)}
-            className="chip shrink-0 px-3.5 py-1.5 text-[13px] font-semibold text-white/75"
+            aria-expanded={expanded}
+            aria-label={t("moreDrinks", { n: hidden })}
+            className="chip relative shrink-0 px-3.5 py-1.5 text-[13px] font-semibold text-white/75 before:absolute before:-inset-1.5"
           >
             {expanded ? t("less") : `+${hidden}`}
           </button>

@@ -68,6 +68,8 @@ export function AdminView() {
 
   if (!hasSupabase) {
     return (
+      <>
+      <div className="lights-strip" />
       <main className="mx-auto w-full max-w-2xl px-4 py-6">
         <div className="mb-5"><SiteHeader /></div>
         <p className="section-label">{t("adminLabel")}</p>
@@ -75,6 +77,7 @@ export function AdminView() {
         <p className="note mb-5">{t("kindsMock")}</p>
         <KindsEditor />
       </main>
+    </>
     );
   }
 
@@ -131,6 +134,8 @@ export function AdminView() {
 
   if (!session) {
     return (
+      <>
+      <div className="lights-strip" />
       <main className="mx-auto w-full max-w-sm px-4 py-6">
         <div className="mb-5"><SiteHeader /></div>
         <p className="section-label">{t("adminLabel")}</p>
@@ -142,12 +147,15 @@ export function AdminView() {
           <p className="text-sm text-gold">{msg}</p>
         </form>
       </main>
+    </>
     );
   }
 
   const origin = typeof window === "undefined" ? "" : window.location.origin;
 
   return (
+    <>
+    <div className="lights-strip" />
     <main className="mx-auto w-full max-w-3xl px-4 py-6">
       <div className="mb-5"><SiteHeader /></div>
         <p className="section-label">{t("adminLabel")}</p>
@@ -172,14 +180,14 @@ export function AdminView() {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <Avatar name={p.name} url={p.avatar_url} size={48} />
               <b className="min-w-0 flex-1 truncate text-lg">{p.name}</b>
-              <label className="cursor-pointer text-sm underline">
+              <label className="inline-flex min-h-11 cursor-pointer items-center text-sm underline">
                 {t("photoShort")}
-                <input type="file" accept="image/*" hidden onChange={(e) => uploadAvatar(p.id, e.target.files?.[0])} />
+                <input type="file" accept="image/*" className="sr-only" onChange={(e) => uploadAvatar(p.id, e.target.files?.[0])} />
               </label>
-              <button className="text-sm underline" onClick={() => navigator.clipboard.writeText(`${origin}/p/${p.token}`)}>
+              <button className="min-h-11 text-sm underline" onClick={() => navigator.clipboard.writeText(`${origin}/p/${p.token}`)}>
                 {t("copyLink")}
               </button>
-              <button className="text-sm text-red-300 underline" onClick={() => removePlayer(p)}>
+              <button className="min-h-11 text-sm text-red-300 underline" onClick={() => removePlayer(p)}>
                 {t("remove")}
               </button>
             </div>
@@ -202,5 +210,6 @@ export function AdminView() {
         {t("reset")}
       </button>
     </main>
+    </>
   );
 }

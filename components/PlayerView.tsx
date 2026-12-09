@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import confetti from "canvas-confetti";
+import { fireConfetti } from "@/lib/confetti";
 import { motion } from "framer-motion";
-import { kindGradient, type KindDef } from "@/lib/kinds";
+import { kindTileStyle, type KindDef } from "@/lib/kinds";
 import { useKinds } from "@/lib/useKinds";
 import { squareJpeg } from "@/lib/image";
 import { hasSupabase } from "@/lib/supabase";
@@ -85,7 +85,7 @@ export function PlayerView({ token, preview = false }: { token: string; preview?
       setPop((p) => ({ kind, n: (p?.n ?? 0) + 1 }));
       if (demo) setMe((m) => demoMe((m?.points ?? 0) + (byId[kind]?.points ?? 0)));
       navigator.vibrate?.(40);
-      confetti({
+      fireConfetti({
         particleCount: 45,
         spread: 70,
         scalar: 0.8,
@@ -135,6 +135,12 @@ export function PlayerView({ token, preview = false }: { token: string; preview?
     } catch {}
   }, [preview, demo, me, token]);
 
+  useEffect(() => {
+    if (!msg) return;
+    const id = setTimeout(() => setMsg(""), 3500);
+    return () => clearTimeout(id);
+  }, [msg]);
+
   const shell = preview ? "text-white" : "min-h-screen text-white";
 
   if (invalid) {
@@ -172,7 +178,7 @@ export function PlayerView({ token, preview = false }: { token: string; preview?
             >
               {me.points}
             </motion.p>
-            <p className="text-xs text-white/55">{t("pts")}</p>
+            <p className="text-xs text-white/60">{t("pts")}</p>
           </div>
         </div>
 
@@ -180,6 +186,8 @@ export function PlayerView({ token, preview = false }: { token: string; preview?
           {me.chase ? t("chase", { m: me.chase.gap, name: me.chase.name }) : t("leading")}
         </p>
 
+        {!preview && (
+          <>
         <p className="section-label mt-2">{t("tapHint")}</p>
         <div className="grid grid-cols-2 gap-3">
           {kinds.map((k) => (
@@ -188,12 +196,12 @@ export function PlayerView({ token, preview = false }: { token: string; preview?
               whileTap={{ scale: 0.94, y: 3 }}
               disabled={busy}
               onClick={(e) => log(k, e)}
-              style={{ backgroundImage: kindGradient(k.color) }}
+              style={kindTileStyle(k.color)}
               className="relative min-h-[112px] overflow-visible rounded-2xl border-2 border-white/35 p-4 text-left shadow-[0_6px_0_rgba(0,0,0,0.6),inset_0_2px_0_rgba(255,255,255,0.3)] disabled:opacity-60 [&:last-child:nth-child(odd)]:col-span-2"
             >
-              <DrinkIcon name={k.icon} className="h-9 w-9 text-white" />
+              <DrinkIcon name={k.icon} className="h-9 w-9" />
               <span className="mt-2 block text-lg font-extrabold leading-tight drop-shadow">{k.label}</span>
-              <span className="block text-xs font-semibold text-white/85">
+              <span className="block text-xs font-semibold opacity-90">
                 +{k.points} {t("ptsShort")}
               </span>
               {pop?.kind === k.kind && (
@@ -207,10 +215,14 @@ export function PlayerView({ token, preview = false }: { token: string; preview?
             </motion.button>
           ))}
         </div>
+          </>
+        )}
 
         {!preview && (
           <>
-            <p className="min-h-6 text-sm font-semibold text-gold">{msg}</p>
+            <p role="status" aria-live="polite" className="min-h-6 text-sm font-semibold text-gold">
+              {msg}
+            </p>
 
             <div className="flex flex-col gap-3">
               <button onClick={undo} className="btn-game min-h-12 p-3">
@@ -218,7 +230,7 @@ export function PlayerView({ token, preview = false }: { token: string; preview?
               </button>
               <label className="btn-game flex min-h-12 cursor-pointer items-center justify-center p-3 text-center">
                 {t("photo")}
-                <input type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
+                <input type="file" accept="image/*" className="sr-only" onChange={(e) => onPhoto(e.target.files?.[0])} />
               </label>
             </div>
           </>

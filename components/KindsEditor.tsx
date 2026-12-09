@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ICON_NAMES, kindTint, newKind, type KindDef } from "@/lib/kinds";
 import { DrinkIcon } from "./DrinkIcon";
 import { useKinds } from "@/lib/useKinds";
@@ -15,6 +15,12 @@ export function KindsEditor() {
   const [msg, setMsg] = useState("");
   const [picker, setPicker] = useState<string | null>(null);
   const list = draft ?? kinds;
+
+  useEffect(() => {
+    if (!msg) return;
+    const id = setTimeout(() => setMsg(""), 3000);
+    return () => clearTimeout(id);
+  }, [msg]);
 
   const patch = (i: number, p: Partial<KindDef>) =>
     setDraft(list.map((k, j) => (j === i ? { ...k, ...p } : k)));
@@ -64,14 +70,14 @@ export function KindsEditor() {
               onChange={(e) => patch(i, { label: e.target.value })}
             />
             <input
-              aria-label="color"
+              aria-label={t("colorLabel")}
               type="color"
               className="h-11 w-11 shrink-0 cursor-pointer rounded-xl border-2 border-white/20 bg-transparent p-1"
               value={k.color}
               onChange={(e) => patch(i, { color: e.target.value })}
             />
             <button
-              aria-label="remove"
+              aria-label={t("removeKind")}
               className="h-11 w-11 shrink-0 rounded-xl border-2 border-red-400/40 text-red-300"
               onClick={() => setDraft(list.filter((_, j) => j !== i))}
             >
@@ -103,7 +109,7 @@ export function KindsEditor() {
             <Field label={t("fieldAbv")} value={k.abv} onChange={(v) => patch(i, { abv: num(v) })} />
             <Field label={t("fieldPts")} value={k.points} onChange={(v) => patch(i, { points: num(v) })} />
           </div>
-          <label className="flex items-center gap-2 text-sm text-white/80">
+          <label className="flex min-h-11 items-center gap-2 text-sm text-white/80">
             <input
               type="checkbox"
               className="h-5 w-5 accent-[#e45a1f]"

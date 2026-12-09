@@ -12,7 +12,7 @@ export function SiteHeader() {
   return (
     <div className="relative z-30 flex items-center justify-between">
       <div className="flex items-center gap-3">
-        <Link href="/" aria-label="Scoutbytes">
+        <Link href="/" aria-label="Scoutbytes" className="flex min-h-11 items-center">
           <Brand />
         </Link>
         <span className="live-tag">

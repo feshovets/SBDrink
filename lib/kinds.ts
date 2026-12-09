@@ -75,8 +75,29 @@ export function newKind(): KindDef {
   };
 }
 
-export const kindGradient = (color: string) =>
-  `linear-gradient(180deg, ${color}, color-mix(in srgb, ${color} 55%, #000))`;
+function luminance(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+// Tile background + text colour: light drinks (beer, champagne) get dark text,
+// everything else white text on a darkened gradient, so labels stay >= 4.5:1.
+export function kindTileStyle(color: string): { backgroundImage: string; color: string } {
+  if (/^#[0-9a-f]{6}$/i.test(color) && luminance(color) > 0.3) {
+    return {
+      backgroundImage: `linear-gradient(180deg, ${color}, color-mix(in srgb, ${color} 82%, #000))`,
+      color: "#1f1008",
+    };
+  }
+  return {
+    backgroundImage: `linear-gradient(180deg, color-mix(in srgb, ${color} 88%, #000), color-mix(in srgb, ${color} 45%, #000))`,
+    color: "#fff",
+  };
+}
 
 // Older saved menus used an emoji field; map them onto the icon set.
 export function normalizeKind(k: KindDef): KindDef {

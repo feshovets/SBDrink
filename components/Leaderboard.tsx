@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import confetti from "canvas-confetti";
+import { fireConfetti } from "@/lib/confetti";
 import { useBoard } from "@/lib/useBoard";
 import { useKinds } from "@/lib/useKinds";
 import { computeRows, computeTotals } from "@/lib/stats";
@@ -23,6 +23,8 @@ export function Leaderboard() {
   const t = useT();
   const totals = useMemo(() => computeTotals(drinks, byId), [drinks, byId]);
   const rows = useMemo(() => computeRows(players, drinks, now, byId), [players, drinks, now, byId]);
+  // Ties share a rank (1, 1, 3); rows are already sorted by points.
+  const ranks = useMemo(() => rows.map((r) => rows.findIndex((x) => x.points === r.points) + 1), [rows]);
   const names = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
 
   const lastMilestone = useRef<number | null>(null);
@@ -31,7 +33,7 @@ export function Leaderboard() {
   useEffect(() => {
     const m = Math.floor(totals.drinks / MILESTONE);
     if (lastMilestone.current !== null && m > lastMilestone.current) {
-      confetti({ particleCount: 160, spread: 90, origin: { y: 0.3 }, colors: XMAS });
+      fireConfetti({ particleCount: 160, spread: 90, origin: { y: 0.3 }, colors: XMAS });
     }
     lastMilestone.current = m;
   }, [totals.drinks]);
@@ -39,7 +41,7 @@ export function Leaderboard() {
   useEffect(() => {
     const top = rows[0]?.points ? rows[0].player.id : null;
     if (leader.current && top && top !== leader.current) {
-      confetti({ particleCount: 80, spread: 60, origin: { y: 0.5 }, colors: XMAS });
+      fireConfetti({ particleCount: 80, spread: 60, origin: { y: 0.5 }, colors: XMAS });
     }
     if (top) leader.current = top;
   }, [rows]);
@@ -66,8 +68,8 @@ export function Leaderboard() {
 
         <TopKinds kinds={kinds} counts={totals.byKind} />
 
-        <div className="grid flex-1 gap-8 lg:grid-cols-[1fr_320px] lg:gap-10">
-          <section>
+        <div className="grid flex-1 grid-cols-1 gap-8 lg:grid-cols-[1fr_320px] lg:gap-10">
+          <section className="min-w-0">
             <h2 className="section-title mb-3">{t("board")}</h2>
             {!ready && <p className="text-white/60">{t("syncing")}</p>}
             {ready && rows.length === 0 && <p className="text-white/60">{t("empty")}</p>}
@@ -83,19 +85,19 @@ export function Leaderboard() {
                     layout
                     transition={{ type: "spring", stiffness: 350, damping: 35 }}
                     className={`row-card flex items-center gap-3 p-3 md:gap-5 md:p-4 ${
-                      i === 0 && r.points > 0 ? "panel-gold !bg-[#2e1608]" : ""
+                      ranks[i] === 1 && r.points > 0 ? "panel-gold !bg-[#2e1608]" : ""
                     }`}
                   >
                     <span
                       className={`rank-num w-8 shrink-0 text-center md:w-14 ${
-                        i < 3 ? `rank-${i + 1} text-4xl md:text-6xl` : "text-2xl text-white/80 md:text-4xl"
+                        r.points > 0 && ranks[i] <= 3 ? `rank-${ranks[i]} text-4xl md:text-6xl` : "text-2xl text-white/60 md:text-4xl"
                       }`}
                     >
-                      {i + 1}
+                      {r.points > 0 ? ranks[i] : "–"}
                     </span>
                     <Avatar name={r.player.name} url={r.player.avatar_url} size={i < 3 ? 52 : 42} />
                     <div className="min-w-0 flex-1">
-                      <p className={`truncate font-bold ${i < 3 ? "text-lg md:text-2xl" : "text-base md:text-xl"}`}>
+                      <p className={`truncate font-bold ${i < 3 ? "text-xl md:text-2xl" : "text-base md:text-xl"}`}>
                         {r.player.name}
                       </p>
                       <div className="mt-1 flex flex-wrap gap-1">
@@ -123,7 +125,7 @@ export function Leaderboard() {
             </ul>
           </section>
 
-          <aside>
+          <aside className="min-w-0">
             <h2 className="section-title mb-3">{t("feed")}</h2>
             <ul className="flex flex-col gap-2">
               <AnimatePresence initial={false}>
@@ -143,7 +145,7 @@ export function Leaderboard() {
                       <span className="min-w-0 flex-1 truncate">
                         <b className="font-semibold">{names.get(d.player_id) ?? "?"}</b> · {k.label}
                       </span>
-                      <span className="shrink-0 text-[11px] text-white/45">{ago(d.created_at)}</span>
+                      <span className="shrink-0 text-xs text-white/60">{ago(d.created_at)}</span>
                     </motion.li>
                   );
                 })}
@@ -158,13 +160,13 @@ export function Leaderboard() {
 
 function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
-    <div className="min-w-0 px-3 first:pl-4 last:pr-4 md:px-6 md:first:pl-6 md:last:pr-6">
+    <div className="min-w-0 px-3 md:px-6">
       <p className="truncate text-xs font-semibold text-white/60 md:text-sm">{label}</p>
       <motion.p
         key={value}
         initial={{ scale: 1.12 }}
         animate={{ scale: 1 }}
-        className={`mt-2 origin-left text-3xl leading-none sm:text-4xl md:text-5xl ${accent ? "score" : "num text-white"}`}
+        className={`mt-2 origin-left text-2xl leading-none min-[400px]:text-3xl sm:text-4xl md:text-5xl ${accent ? "score" : "num text-white"}`}
       >
         {value}
       </motion.p>

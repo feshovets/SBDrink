@@ -48,22 +48,22 @@ function SantaHat({ className }: { className?: string }) {
 // A wine glass shaped like a letter "I": the bowl is the dot, the stem is the bar.
 function GlassI() {
   return (
-    <svg viewBox="0 0 40 100" className="inline-block h-[1.02em] w-[0.5em] translate-y-[0.06em] align-baseline" aria-hidden>
+    <svg viewBox="0 0 40 100" className="inline-block h-[1.1em] w-[0.55em] translate-y-[0.06em] align-baseline" aria-hidden>
       <defs>
         <clipPath id="bowl">
           <path d="M6 6 H34 C35 36 28 50 20 50 C12 50 5 36 6 6 Z" />
         </clipPath>
       </defs>
       <rect x="0" y="22" width="40" height="40" fill="#e32b2b" clipPath="url(#bowl)" />
-      <path d="M6 6 H34 C35 36 28 50 20 50 C12 50 5 36 6 6 Z" fill="none" stroke="#fff" strokeWidth="5" strokeLinejoin="round" />
-      <path d="M20 50 V88 M8 92 H32" stroke="#fff" strokeWidth="6" strokeLinecap="round" />
+      <path d="M6 6 H34 C35 36 28 50 20 50 C12 50 5 36 6 6 Z" fill="none" stroke="#fff" strokeWidth="6.5" strokeLinejoin="round" />
+      <path d="M20 50 V88 M8 92 H32" stroke="#fff" strokeWidth="8" strokeLinecap="round" />
     </svg>
   );
 }
 
 export function Hero() {
   return (
-    <h1 className="title-xmas relative mt-8 text-[3.6rem] sm:text-8xl md:mt-12 md:text-[8.5rem]">
+    <h1 className="title-xmas relative mt-8 text-[clamp(2.6rem,15vw,3.6rem)] sm:text-8xl md:mt-12 lg:text-[8.5rem]">
       <span className="block">
         Drink u
         <span className="relative inline-block">

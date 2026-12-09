@@ -115,14 +115,16 @@ main {
   .mi-bar { transition: none; }
 }
 
+/* Dark text on brand orange: ~5.3:1 (white was ~3.6:1, below AA for small text). */
 .badge {
   display: inline-block;
   border-radius: 999px;
   background: var(--sb-orange);
-  padding: 2px 8px;
-  font-size: 0.6875rem;
+  padding: 3px 9px;
+  font-size: 0.75rem;
   font-weight: 700;
-  color: #fff;
+  line-height: 1.2;
+  color: var(--sb-black);
 }
 .num {
   font-family: var(--font-exo), system-ui, sans-serif;
@@ -213,6 +215,23 @@ main {
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
 }
 
+/* Leader row: must come after .row-card so the gold border wins. */
+.row-card.panel-gold {
+  border-color: var(--gold);
+  box-shadow:
+    0 3px 0 rgba(0, 0, 0, 0.45),
+    0 0 26px rgba(255, 190, 40, 0.35);
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+label:has(:focus-visible) {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
 .chip {
   background: rgba(0, 0, 0, 0.4);
   border: 2px solid rgba(255, 190, 150, 0.2);
@@ -232,7 +251,8 @@ main {
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
 }
 .btn-primary {
-  background: linear-gradient(180deg, #ff8a4a, #e45a1f 60%, #b8400f);
+  color: #fff;
+  background: linear-gradient(180deg, #cf4a14, #a3360b); /* white text >= 4.5:1 */
   border-color: var(--gold);
 }
 
@@ -244,7 +264,7 @@ main {
   padding: 0.75rem 1rem;
 }
 .field::placeholder {
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .divider {
@@ -285,5 +305,5 @@ main {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .snowflake, .lights-strip { animation: none; }
+  .snowflake, .lights-strip, .dot, .xp-pop { animation: none; }
 }
