@@ -1,0 +1,255 @@
+@import "tailwindcss";
+
+:root {
+  /* ScoutBytes brand */
+  --sb-orange: #e45a1f;
+  --sb-orange-light: #ffa984;
+  --sb-black: #180c07;
+  /* Christmas accents */
+  --xmas-red: #e32b2b;
+  --xmas-green: #1f8a5b;
+  --gold: #ffd34d;
+  --bg-1: #2a1409;
+  --bg-2: #120804;
+  --panel: #231009;
+}
+
+@theme inline {
+  --color-sb-orange: var(--sb-orange);
+  --color-sb-orange-light: var(--sb-orange-light);
+  --color-sb-black: var(--sb-black);
+  --color-gold: var(--gold);
+  --color-xmas-red: var(--xmas-red);
+  --color-xmas-green: var(--xmas-green);
+  --font-sans: var(--font-display);
+}
+
+body {
+  font-family: var(--font-display), system-ui, sans-serif;
+  color: #fff;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+.game-bg {
+  background-color: var(--bg-2);
+  background-image:
+    radial-gradient(900px 520px at 50% -10%, rgba(228, 90, 31, 0.45), transparent 65%),
+    radial-gradient(600px 400px at 100% 100%, rgba(31, 138, 91, 0.18), transparent 70%),
+    linear-gradient(var(--bg-1), var(--bg-2));
+  background-attachment: fixed;
+}
+
+/* z-index layering so content sits above the snow */
+main {
+  position: relative;
+  z-index: 1;
+}
+
+.title-xmas {
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  line-height: 0.95;
+  color: #fff;
+  text-shadow: 0 5px 0 var(--sb-orange), 0 9px 0 var(--sb-black);
+}
+
+.title-game {
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  line-height: 0.95;
+  color: #fff;
+  -webkit-text-stroke: 3px var(--sb-black);
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 var(--sb-black);
+}
+
+.section-label {
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+.panel {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.01) 55%),
+    var(--panel);
+  border: 2px solid rgba(255, 190, 150, 0.22);
+  border-radius: 14px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5);
+}
+.panel-gold {
+  border-color: var(--gold);
+  box-shadow:
+    0 4px 0 rgba(0, 0, 0, 0.5),
+    0 0 26px rgba(255, 190, 40, 0.4);
+}
+
+/* Christmas lights garland */
+.lights-strip {
+  position: relative;
+  z-index: 2;
+  height: 22px;
+  border-bottom: 3px solid var(--sb-black);
+  background-color: #0d0603;
+  background-image:
+    radial-gradient(circle at 50% 55%, var(--xmas-red) 0 5px, transparent 6px),
+    radial-gradient(circle at 50% 55%, var(--gold) 0 5px, transparent 6px),
+    radial-gradient(circle at 50% 55%, var(--xmas-green) 0 5px, transparent 6px),
+    radial-gradient(circle at 50% 55%, var(--sb-orange) 0 5px, transparent 6px);
+  background-size: 120px 22px;
+  background-position: 0 0, 30px 0, 60px 0, 90px 0;
+  background-repeat: repeat-x;
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%, 100% { filter: brightness(1.15) saturate(1.1); }
+  50% { filter: brightness(0.7) saturate(0.9); }
+}
+
+.banner {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ff8a4a 0%, #e45a1f 50%, #b8400f 100%);
+  border: 3px solid var(--gold);
+  border-radius: 12px;
+  box-shadow: 0 5px 0 var(--sb-black);
+  transform: skewX(-6deg);
+}
+.banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 45%);
+  pointer-events: none;
+}
+.banner > * {
+  transform: skewX(6deg);
+}
+
+.rank-num {
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
+}
+.rank-1,
+.rank-2,
+.rank-3 {
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.6));
+}
+.rank-1 { background-image: linear-gradient(#fff0a0, #ff9b1a); }
+.rank-2 { background-image: linear-gradient(#ffffff, #98a0a8); }
+.rank-3 { background-image: linear-gradient(#ffc29e, #e45a1f); }
+
+.score {
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  background-image: linear-gradient(#ffe27a, #ff7a14);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.6));
+}
+
+.row-card {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 50%),
+    #1c0f09;
+  border: 2px solid rgba(255, 190, 150, 0.16);
+  border-radius: 14px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5);
+}
+
+.chip {
+  background: rgba(0, 0, 0, 0.4);
+  border: 2px solid rgba(255, 190, 150, 0.2);
+  border-radius: 999px;
+}
+
+.btn-game {
+  border-radius: 14px;
+  border: 2px solid rgba(255, 190, 150, 0.3);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.02));
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.55);
+  transition: transform 80ms, box-shadow 80ms;
+}
+.btn-game:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+}
+.btn-primary {
+  background: linear-gradient(180deg, #ff8a4a, #e45a1f 60%, #b8400f);
+  border-color: var(--gold);
+}
+
+.field {
+  background: rgba(0, 0, 0, 0.35);
+  border: 2px solid rgba(255, 190, 150, 0.22);
+  border-radius: 12px;
+  color: #fff;
+  padding: 0.75rem 1rem;
+}
+.field::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.65);
+}
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  border-top: 3px dotted rgba(255, 255, 255, 0.28);
+}
+
+.snowflake {
+  position: absolute;
+  top: -10px;
+  border-radius: 999px;
+  background: #fff;
+  opacity: 0.8;
+  animation: snow-fall linear infinite;
+}
+@keyframes snow-fall {
+  to { transform: translate3d(var(--drift, 0), 105vh, 0); }
+}
+
+@keyframes pop-up {
+  0% { opacity: 0; transform: translateY(8px) scale(0.6); }
+  25% { opacity: 1; transform: translateY(-14px) scale(1.15); }
+  100% { opacity: 0; transform: translateY(-70px) scale(1); }
+}
+.xp-pop {
+  animation: pop-up 1s ease-out forwards;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake, .lights-strip { animation: none; }
+}

@@ -1,0 +1,66 @@
+create extension if not exists pgcrypto;
+
+create table players (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  avatar_url text,
+  token text not null unique default encode(gen_random_bytes(16), 'hex'),
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table drink_kinds (
+  kind text primary key,
+  label text not null,
+  volume_ml int not null,
+  abv numeric not null,
+  points int not null,
+  is_alcohol boolean not null
+);
+
+insert into drink_kinds (kind, label, volume_ml, abv, points, is_alcohol) values
+  ('beer',     'Beer',        500, 5,   2, true),
+  ('wine',     'Wine',    150, 12,  2, true),
+  ('cocktail', 'Cocktail',         200, 15,  3, true),
+  ('shot',     'Shot',     40, 40,  3, true),
+  ('water',    'Water',     300, 0,   1, false);
+
+create table drinks (
+  id uuid primary key default gen_random_uuid(),
+  player_id uuid not null references players(id) on delete cascade,
+  kind text not null references drink_kinds(kind),
+  voided boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index drinks_player_idx on drinks(player_id);
+create index drinks_created_idx on drinks(created_at desc);
+
+-- Public read; all writes go through server routes (service role) or the admin.
+alter table players enable row level security;
+alter table drink_kinds enable row level security;
+alter table drinks enable row level security;
+
+-- Tokens must never be exposed to anon readers: expose a view without them.
+create view players_public as
+  select id, name, avatar_url, active, created_at from players;
+grant select on players_public to anon, authenticated;
+
+create policy "read kinds" on drink_kinds for select using (true);
+create policy "read drinks" on drinks for select using (true);
+
+create policy "admin all players" on players for all to authenticated using (true) with check (true);
+create policy "admin all drinks" on drinks for all to authenticated using (true) with check (true);
+create policy "admin all kinds" on drink_kinds for all to authenticated using (true) with check (true);
+
+alter publication supabase_realtime add table drinks;
+alter publication supabase_realtime add table players;
+
+-- Avatars bucket (public read).
+insert into storage.buckets (id, name, public) values ('avatars', 'avatars', true)
+  on conflict do nothing;
+
+-- Admin (authenticated) may upload/replace avatars from the browser.
+create policy "admin upload avatars" on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars');
+create policy "admin update avatars" on storage.objects for update to authenticated
+  using (bucket_id = 'avatars');
