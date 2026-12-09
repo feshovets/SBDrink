@@ -3,6 +3,7 @@ import { Exo_2, Manrope, Onest } from "next/font/google";
 import "./globals.css";
 import { Snow } from "@/components/Snow";
 import { Providers } from "@/components/Providers";
+import { TelegramScript } from "@/components/TelegramScript";
 
 const text = Onest({
   variable: "--font-onest",
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Providers>
           <Snow />
           {children}
+          <TelegramScript />
         </Providers>
       </body>
     </html>

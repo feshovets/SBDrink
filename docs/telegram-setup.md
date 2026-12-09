@@ -1,0 +1,65 @@
+# Telegram Mini App setup
+
+Players open the bot, the app at `/me` reads their Telegram identity (name, photo), and the server verifies it on every request. Secret `/p/<token>` links keep working.
+
+In mock mode (`NEXT_PUBLIC_USE_MOCKS=1` or no Supabase env) none of this is needed: `/me` runs with a fake user and makes no API calls.
+
+## 1. Create the bot
+
+1. In Telegram open [@BotFather](https://t.me/BotFather) and send `/newbot`. Pick a name and a username ending in `bot`.
+2. Copy the token BotFather gives you. Treat it like a password.
+
+## 2. Point the bot at the app
+
+The Mini App URL must be HTTPS, because Telegram refuses to open plain HTTP.
+
+- Menu button: `/setmenubutton`, choose the bot, send the URL `https://<your-host>/me`, set a title.
+- Or a Mini App link: `/newapp`, follow the prompts, use the same URL.
+
+### Local development over a tunnel
+
+Telegram cannot reach `localhost`. Expose the dev server over HTTPS:
+
+```
+npx next dev -p 3000
+cloudflared tunnel --url http://localhost:3000     # or: ngrok http 3000
+```
+
+Use the printed `https://...` URL in BotFather. Quick tunnel URLs change on restart, so update the menu button each time. Next.js may need the tunnel host in `allowedDevOrigins` in `next.config.ts` for dev assets.
+
+## 3. Environment variables
+
+Real mode needs the Supabase variables plus:
+
+| Variable | Purpose |
+| --- | --- |
+| `TELEGRAM_BOT_TOKEN` | Server only. Used to verify `initData`. |
+| `TELEGRAM_ADMIN_IDS` | Comma-separated Telegram user ids treated as admins, e.g. `12345,67890`. |
+| `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` | Bot username without `@`. Used for the "open in Telegram" link in a plain browser. |
+
+To find your numeric Telegram id, message a bot such as @userinfobot; it replies with your id.
+
+## 4. Database migration
+
+New database: run `supabase/schema.sql`. Existing database:
+
+```sql
+alter table players add column if not exists telegram_id bigint unique;
+alter table players add column if not exists username text;
+```
+
+`players_public` does not expose `token`, `telegram_id` or `username`.
+
+## Security notes
+
+- `initData` is sent as `Authorization: tma <initData>` and validated server-side (HMAC-SHA256 with a key derived from the bot token) on every request. The client-side Telegram user object is never trusted.
+- `auth_date` must be within 24 hours and not far in the future, so a leaked `initData` expires. The Mini App is re-opened to get a fresh one.
+- `photo_url` is optional. When missing, or when download fails, the player simply has no avatar and can upload one.
+- The photo is mirrored server-side with an allowlist (`t.me`, `*.telegram.org`, `*.telegram-cdn.org`), https only, 5s timeout, 1 MB cap, raster images only (no SVG), and redirects re-checked against the allowlist.
+- initData and tokens are never logged.
+
+## Not implemented (next steps)
+
+- Telegram Login Widget, so players can sign in from a desktop browser outside Telegram.
+- Bot posting leaderboards to a group chat.
+- Admin UI gated by `TELEGRAM_ADMIN_IDS` (the id check exists server-side as `isAdminTelegramId`, the admin page still uses Supabase auth).

@@ -5,6 +5,8 @@ create table players (
   name text not null,
   avatar_url text,
   token text not null unique default encode(gen_random_bytes(16), 'hex'),
+  telegram_id bigint unique,
+  username text,
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
@@ -47,7 +49,7 @@ alter table players enable row level security;
 alter table drink_kinds enable row level security;
 alter table drinks enable row level security;
 
--- Tokens must never be exposed to anon readers: expose a view without them.
+-- Tokens and telegram_id must never be exposed to anon readers: expose a view without them.
 create view players_public as
   select id, name, avatar_url, active, created_at from players;
 grant select on players_public to anon, authenticated;
@@ -71,3 +73,8 @@ create policy "admin upload avatars" on storage.objects for insert to authentica
   with check (bucket_id = 'avatars');
 create policy "admin update avatars" on storage.objects for update to authenticated
   using (bucket_id = 'avatars');
+
+-- Migration for a database created before Telegram support (run once):
+--   alter table players add column if not exists telegram_id bigint unique;
+--   alter table players add column if not exists username text;
+-- players_public already omits token/telegram_id/username, so it needs no change.
