@@ -1,7 +1,7 @@
-import { KINDS, KIND_LIST, type Kind } from "./kinds";
+import type { KindMap } from "./kinds";
 
 export type Player = { id: string; name: string; avatar_url: string | null };
-export type Drink = { id: string; player_id: string; kind: Kind; created_at: string };
+export type Drink = { id: string; player_id: string; kind: string; created_at: string };
 
 export type Row = {
   player: Player;
@@ -16,25 +16,27 @@ export type Totals = {
   drinks: number;
   litres: number;
   pureMl: number;
-  byKind: Record<Kind, number>;
+  byKind: Record<string, number>;
 };
 
-export function computeTotals(drinks: Drink[]): Totals {
-  const byKind = Object.fromEntries(KIND_LIST.map((k) => [k, 0])) as Record<Kind, number>;
+export function computeTotals(drinks: Drink[], kinds: KindMap): Totals {
+  const byKind: Record<string, number> = {};
   let ml = 0;
   let pure = 0;
+  let count = 0;
   for (const d of drinks) {
-    byKind[d.kind]++;
-    const k = KINDS[d.kind];
+    const k = kinds[d.kind];
+    if (!k) continue;
+    byKind[d.kind] = (byKind[d.kind] ?? 0) + 1;
     if (!k.alcohol) continue;
+    count++;
     ml += k.ml;
     pure += (k.ml * k.abv) / 100;
   }
-  const drinksCount = KIND_LIST.filter((k) => KINDS[k].alcohol).reduce((n, k) => n + byKind[k], 0);
-  return { drinks: drinksCount, litres: ml / 1000, pureMl: pure, byKind };
+  return { drinks: count, litres: ml / 1000, pureMl: pure, byKind };
 }
 
-export function computeRows(players: Player[], drinks: Drink[], now: number): Row[] {
+export function computeRows(players: Player[], drinks: Drink[], now: number, kinds: KindMap): Row[] {
   const rows: Row[] = players.map((player) => {
     let points = 0;
     let alcohol = 0;
@@ -42,7 +44,8 @@ export function computeRows(players: Player[], drinks: Drink[], now: number): Ro
     let recent = 0;
     for (const d of drinks) {
       if (d.player_id !== player.id) continue;
-      const k = KINDS[d.kind];
+      const k = kinds[d.kind];
+      if (!k) continue;
       points += k.points;
       if (k.alcohol) {
         alcohol++;

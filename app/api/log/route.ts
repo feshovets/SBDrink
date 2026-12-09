@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServiceClient } from "@/lib/supabase";
-import { KINDS, type Kind } from "@/lib/kinds";
+import { loadKinds } from "@/lib/serverKinds";
 import { computeRows, type Drink, type Player } from "@/lib/stats";
 
 const COOLDOWN_MS = 20_000;
@@ -24,7 +24,8 @@ export async function GET(req: Request) {
     ctx.sb.from("players").select("id,name,avatar_url").eq("active", true),
     ctx.sb.from("drinks").select("id,player_id,kind,created_at").eq("voided", false),
   ]);
-  const rows = computeRows((players ?? []) as Player[], (drinks ?? []) as Drink[], Date.now());
+  const kinds = await loadKinds(ctx.sb);
+  const rows = computeRows((players ?? []) as Player[], (drinks ?? []) as Drink[], Date.now(), kinds);
   const idx = rows.findIndex((r) => r.player.id === ctx.player.id);
   const mine = rows[idx];
   const above = idx > 0 ? rows[idx - 1] : null;
@@ -40,9 +41,12 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   const { token, kind } = await req.json().catch(() => ({}));
-  if (!(kind in KINDS)) return NextResponse.json({ error: "badKind" }, { status: 400 });
   const ctx = await playerByToken(token);
   if (!ctx) return NextResponse.json({ error: "invalid" }, { status: 404 });
+  const kinds = await loadKinds(ctx.sb);
+  if (typeof kind !== "string" || !kinds[kind] || kinds[kind].active === false) {
+    return NextResponse.json({ error: "badKind" }, { status: 400 });
+  }
 
   const { data: last } = await ctx.sb
     .from("drinks")
@@ -57,7 +61,7 @@ export async function POST(req: Request) {
   }
   const { error } = await ctx.sb
     .from("drinks")
-    .insert({ player_id: ctx.player.id, kind: kind as Kind });
+    .insert({ player_id: ctx.player.id, kind });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

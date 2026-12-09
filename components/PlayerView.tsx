@@ -3,11 +3,15 @@
 import { useCallback, useEffect, useState } from "react";
 import confetti from "canvas-confetti";
 import { motion } from "framer-motion";
-import { KINDS, KIND_LIST, type Kind } from "@/lib/kinds";
+import { kindGradient, type KindDef } from "@/lib/kinds";
+import { useKinds } from "@/lib/useKinds";
 import { squareJpeg } from "@/lib/image";
 import { hasSupabase } from "@/lib/supabase";
 import { useT } from "@/lib/i18n";
 import { Avatar } from "./Avatar";
+import { SiteHeader } from "./SiteHeader";
+import { DrinkIcon } from "./DrinkIcon";
+import { TOKEN_KEY } from "./NavMenu";
 
 type Me = {
   player: { name: string; avatar_url: string | null };
@@ -17,8 +21,6 @@ type Me = {
   total: number;
   chase: { name: string; gap: number } | null;
 };
-
-const XP_PER_LEVEL = 10;
 
 function demoMe(points: number): Me {
   const rank = Math.max(1, 6 - Math.floor(points / 4));
@@ -32,22 +34,15 @@ function demoMe(points: number): Me {
   };
 }
 
-const TILE: Record<Kind, string> = {
-  beer: "from-[#ffc83d] to-[#e08a00]",
-  wine: "from-[#c2335a] to-[#7a1230]",
-  cocktail: "from-[#f05bd6] to-[#a3118b]",
-  shot: "from-[#ff5a3d] to-[#b81414]",
-  water: "from-[#5b86ff] to-[#1f3fc4]",
-};
-
 export function PlayerView({ token }: { token: string }) {
   const t = useT();
+  const { kinds, byId } = useKinds();
   const demo = !hasSupabase;
   const [me, setMe] = useState<Me | null>(demo ? demoMe(0) : null);
   const [invalid, setInvalid] = useState(false);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  const [pop, setPop] = useState<{ kind: Kind; n: number } | null>(null);
+  const [pop, setPop] = useState<{ kind: string; n: number } | null>(null);
 
   const fetchMe = useCallback(async (): Promise<Me | null> => {
     if (demo) return null;
@@ -73,7 +68,8 @@ export function PlayerView({ token }: { token: string }) {
     };
   }, [fetchMe, demo]);
 
-  async function log(kind: Kind, e: React.MouseEvent<HTMLButtonElement>) {
+  async function log(k: KindDef, e: React.MouseEvent<HTMLButtonElement>) {
+    const kind = k.kind;
     const rect = e.currentTarget.getBoundingClientRect();
     setBusy(true);
     const r = demo
@@ -85,9 +81,9 @@ export function PlayerView({ token }: { token: string }) {
         });
     const j = await r.json();
     if (r.ok) {
-      setMsg(t("logged", { kind: t(`kind.${kind}`) }));
+      setMsg(t("logged", { kind: k.label }));
       setPop((p) => ({ kind, n: (p?.n ?? 0) + 1 }));
-      if (demo) setMe((m) => demoMe((m?.points ?? 0) + KINDS[kind].points));
+      if (demo) setMe((m) => demoMe((m?.points ?? 0) + (byId[kind]?.points ?? 0)));
       navigator.vibrate?.(40);
       confetti({
         particleCount: 45,
@@ -97,7 +93,7 @@ export function PlayerView({ token }: { token: string }) {
           x: (rect.left + rect.width / 2) / window.innerWidth,
           y: (rect.top + rect.height / 2) / window.innerHeight,
         },
-        colors: ["#e32b2b", "#1f8a5b", "#ffd34d", "#ffffff", "#e45a1f"],
+        colors: [k.color, "#e32b2b", "#1f8a5b", "#ffd34d", "#ffffff"],
       });
     } else {
       setMsg(t(j.error ?? "genericErr"));
@@ -132,118 +128,87 @@ export function PlayerView({ token }: { token: string }) {
     load();
   }
 
+  useEffect(() => {
+    if (demo || !me) return;
+    try {
+      localStorage.setItem(TOKEN_KEY, token);
+    } catch {}
+  }, [demo, me, token]);
+
   const shell = "min-h-screen text-white";
 
   if (invalid) {
-    return <main className={`${shell} p-6`}>{t("invalidLink")}</main>;
+    return <main className={`${shell} w-full p-6`}>{t("invalidLink")}</main>;
   }
-  if (!me) return <main className={`${shell} p-6`}>{t("loading")}</main>;
-
-  const level = Math.floor(me.points / XP_PER_LEVEL) + 1;
-  const into = me.points % XP_PER_LEVEL;
-  const medal = me.rank >= 1 && me.rank <= 3 ? `rank-${me.rank}` : "text-white";
+  if (!me) return <main className={`${shell} w-full p-6`}>{t("loading")}</main>;
 
   return (
     <main className={shell}>
       <div className="lights-strip" />
-      <div className="mx-auto flex max-w-md flex-col gap-5 p-4 pb-10">
-        <p className="section-label">{t("yourDash")} 🎄</p>
+      <div className="mx-auto flex max-w-md flex-col gap-4 px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-4">
+        <SiteHeader />
+        <p className="section-label mt-2">{t("yourDash")}</p>
 
-        <div className="banner flex items-center gap-3 px-4 py-3">
+        <div className="panel flex items-center gap-4 p-4">
           <Avatar name={me.player.name} url={me.player.avatar_url} size={64} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-2xl font-black italic">
-              {me.player.name}
-            </p>
-            <p className="font-mono text-xs">{t("xp", { n: me.points })}</p>
+            <p className="truncate text-2xl font-extrabold leading-tight">{me.player.name}</p>
+            <p className="text-sm text-white/65">{t("rank", { r: me.rank, n: me.total })}</p>
           </div>
-          <div className="text-center">
-            <p className="text-[11px] font-extrabold uppercase italic">{t("level")}</p>
+          <div className="text-right">
             <motion.p
-              key={level}
-              initial={{ scale: 1.6 }}
+              key={me.points}
+              initial={{ scale: 1.3 }}
               animate={{ scale: 1 }}
-              className="title-game text-5xl [-webkit-text-stroke:2px_var(--sb-black)]"
+              className="score text-5xl"
             >
-              {level}
+              {me.points}
             </motion.p>
+            <p className="text-xs text-white/55">{t("pts")}</p>
           </div>
         </div>
 
-        <div>
-          <div className="h-4 overflow-hidden rounded-full border-2 border-white/25 bg-black/50">
-            <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-[#ffd34d] to-sb-orange"
-              animate={{ width: `${(into / XP_PER_LEVEL) * 100}%` }}
-              transition={{ type: "spring", stiffness: 90, damping: 18 }}
-            />
-          </div>
-          <p className="mt-1 text-[11px] font-semibold text-white/60">
-            {t("toLevelXp", { n: level + 1, m: XP_PER_LEVEL - into })}
-          </p>
-        </div>
+        <p className="-mt-1 px-1 text-sm text-white/70">
+          {me.chase ? t("chase", { m: me.chase.gap, name: me.chase.name }) : t("leading")}
+        </p>
 
-        <div className="panel flex items-center gap-4 p-3">
-          <span className={`rank-num text-6xl ${medal}`}>{me.rank}</span>
-          <div className="min-w-0 flex-1">
-            <p className="font-bold">
-              {t("rank", { r: me.rank, n: me.total })}
-            </p>
-            <p className="text-sm text-white/70">
-              {me.chase
-                ? t("chase", { m: me.chase.gap, name: me.chase.name })
-                : t("leading")}
-            </p>
-          </div>
-        </div>
-
-        <p className="section-label">{t("tapHint")}</p>
+        <p className="section-label mt-2">{t("tapHint")}</p>
         <div className="grid grid-cols-2 gap-3">
-          {KIND_LIST.map((k) => (
+          {kinds.map((k) => (
             <motion.button
-              key={k}
-              whileTap={{ scale: 0.92, y: 3 }}
+              key={k.kind}
+              whileTap={{ scale: 0.94, y: 3 }}
               disabled={busy}
               onClick={(e) => log(k, e)}
-              className={`relative overflow-visible rounded-2xl border-2 border-white/40 bg-gradient-to-b p-4 text-left shadow-[0_6px_0_rgba(0,0,0,0.6),inset_0_2px_0_rgba(255,255,255,0.35)] disabled:opacity-60 ${TILE[k]} ${
-                k === "water" ? "col-span-2" : ""
-              }`}
+              style={{ backgroundImage: kindGradient(k.color) }}
+              className="relative min-h-[112px] overflow-visible rounded-2xl border-2 border-white/35 p-4 text-left shadow-[0_6px_0_rgba(0,0,0,0.6),inset_0_2px_0_rgba(255,255,255,0.3)] disabled:opacity-60 [&:last-child:nth-child(odd)]:col-span-2"
             >
-              <span className="block text-5xl font-black italic leading-none drop-shadow">
-                +1
+              <DrinkIcon name={k.icon} className="h-9 w-9 text-white" />
+              <span className="mt-2 block text-lg font-extrabold leading-tight drop-shadow">{k.label}</span>
+              <span className="block text-xs font-semibold text-white/85">
+                +{k.points} {t("ptsShort")}
               </span>
-              <span className="mt-1 block text-sm font-extrabold uppercase italic text-white/95">
-                {t(`kind.${k}`)} · {KINDS[k].points} XP
-              </span>
-              {pop?.kind === k && (
+              {pop?.kind === k.kind && (
                 <span
                   key={pop.n}
-                  className="xp-pop absolute right-3 top-2 text-2xl font-black italic text-white drop-shadow-[0_2px_0_rgba(0,0,0,0.6)]"
+                  className="xp-pop absolute right-3 top-2 font-display text-2xl font-black italic text-white drop-shadow-[0_2px_0_rgba(0,0,0,0.6)]"
                 >
-                  +{KINDS[k].points} XP
+                  {t("popPts", { n: k.points })}
                 </span>
               )}
             </motion.button>
           ))}
         </div>
 
-        <p className="min-h-6 text-sm font-extrabold text-gold">{msg}</p>
+        <p className="min-h-6 text-sm font-semibold text-gold">{msg}</p>
 
         <div className="flex flex-col gap-3">
-          <button
-            onClick={undo}
-            className="btn-game p-3"
-          >
+          <button onClick={undo} className="btn-game min-h-12 p-3">
             {t("undo")}
           </button>
-          <label className="btn-game cursor-pointer p-3 text-center">
+          <label className="btn-game flex min-h-12 cursor-pointer items-center justify-center p-3 text-center">
             {t("photo")}
-            <input
-              type="file"
-              accept="image/*"
-              hidden
-              onChange={(e) => onPhoto(e.target.files?.[0])}
-            />
+            <input type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
           </label>
         </div>
       </div>

@@ -12,18 +12,22 @@ create table players (
 create table drink_kinds (
   kind text primary key,
   label text not null,
+  icon text not null default 'highball',
+  color text not null default '#e45a1f',
   volume_ml int not null,
   abv numeric not null,
   points int not null,
-  is_alcohol boolean not null
+  is_alcohol boolean not null,
+  active boolean not null default true,
+  sort int not null default 0
 );
 
-insert into drink_kinds (kind, label, volume_ml, abv, points, is_alcohol) values
-  ('beer',     'Beer',        500, 5,   2, true),
-  ('wine',     'Wine',    150, 12,  2, true),
-  ('cocktail', 'Cocktail',         200, 15,  3, true),
-  ('shot',     'Shot',     40, 40,  3, true),
-  ('water',    'Water',     300, 0,   1, false);
+-- Defaults; editable later from /admin (retired kinds are kept, active=false).
+insert into drink_kinds (kind, label, icon, color, volume_ml, abv, points, is_alcohol, sort) values
+  ('beer',   'Пиво',  'beer', '#e8a21a', 500, 5,  2, true, 0),
+  ('whisky', 'Віскі', 'whisky', '#b8641c',  50, 40, 3, true, 1),
+  ('jager',  'Єгер',  'jager', '#2f7d4f',  40, 35, 3, true, 2),
+  ('wine',   'Вино',  'wine', '#b3264f', 150, 12, 2, true, 3);
 
 create table drinks (
   id uuid primary key default gen_random_uuid(),

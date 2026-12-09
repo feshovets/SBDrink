@@ -15,7 +15,7 @@ export function Avatar({
   return (
     <div
       style={style}
-      className="flex shrink-0 items-center justify-center rounded-full border-[3px] border-white bg-sb-orange font-black italic text-white shadow-[0_3px_0_rgba(0,0,0,0.55)]"
+      className="flex shrink-0 items-center justify-center rounded-full border-[3px] border-white bg-sb-orange font-display font-black italic text-white shadow-[0_3px_0_rgba(0,0,0,0.55)]"
     >
       {name.slice(0, 1).toUpperCase()}
     </div>

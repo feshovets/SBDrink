@@ -1,14 +1,86 @@
-export type Kind = "beer" | "wine" | "cocktail" | "shot" | "water";
+export type Kind = string;
 
-export const KINDS: Record<
-  Kind,
-  { label: string; short: string; ml: number; abv: number; points: number; alcohol: boolean }
-> = {
-  beer: { label: "Beer", short: "Beer", ml: 500, abv: 5, points: 2, alcohol: true },
-  wine: { label: "Wine", short: "Wine", ml: 150, abv: 12, points: 2, alcohol: true },
-  cocktail: { label: "Cocktail", short: "Cocktail", ml: 200, abv: 15, points: 3, alcohol: true },
-  shot: { label: "Shot", short: "Shot", ml: 40, abv: 40, points: 3, alcohol: true },
-  water: { label: "Water", short: "Water", ml: 300, abv: 0, points: 1, alcohol: false },
+// Built-in minimalist icon set (see components/DrinkIcon.tsx + docs/icon-guidelines.md).
+export const ICON_NAMES = [
+  "beer", "whisky", "jager", "wine", "cocktail", "shot",
+  "champagne", "highball", "bottle", "can", "mug", "water",
+] as const;
+export type IconName = (typeof ICON_NAMES)[number];
+const isIcon = (x: unknown): x is IconName => (ICON_NAMES as readonly string[]).includes(x as string);
+
+export type KindDef = {
+  kind: string;
+  label: string;
+  icon: IconName;
+  color: string;
+  ml: number;
+  abv: number;
+  points: number;
+  alcohol: boolean;
+  active?: boolean;
 };
 
-export const KIND_LIST = Object.keys(KINDS) as Kind[];
+export type KindMap = Record<string, KindDef>;
+
+// Defaults are always available: "reset" in the admin restores exactly these.
+export const DEFAULT_KINDS: KindDef[] = [
+  { kind: "beer", label: "Пиво", icon: "beer", color: "#e8a21a", ml: 500, abv: 5, points: 2, alcohol: true },
+  { kind: "whisky", label: "Віскі", icon: "whisky", color: "#b8641c", ml: 50, abv: 40, points: 3, alcohol: true },
+  { kind: "jager", label: "Єгер", icon: "jager", color: "#2f7d4f", ml: 40, abv: 35, points: 3, alcohol: true },
+  { kind: "wine", label: "Вино", icon: "wine", color: "#b3264f", ml: 150, abv: 12, points: 2, alcohol: true },
+];
+
+export const toKindMap = (list: KindDef[]): KindMap => Object.fromEntries(list.map((k) => [k.kind, k]));
+
+export function rowToKind(r: Record<string, unknown>): KindDef {
+  return {
+    kind: String(r.kind),
+    label: String(r.label ?? r.kind),
+    icon: isIcon(r.icon) ? r.icon : "highball",
+    color: String(r.color ?? "#e45a1f"),
+    ml: Number(r.volume_ml ?? 0),
+    abv: Number(r.abv ?? 0),
+    points: Number(r.points ?? 1),
+    alcohol: Boolean(r.is_alcohol ?? true),
+    active: r.active === undefined ? true : Boolean(r.active),
+  };
+}
+
+export const kindToRow = (k: KindDef, sort: number) => ({
+  kind: k.kind,
+  label: k.label,
+  icon: k.icon,
+  color: k.color,
+  volume_ml: k.ml,
+  abv: k.abv,
+  points: k.points,
+  is_alcohol: k.alcohol,
+  active: true,
+  sort,
+});
+
+export function newKind(): KindDef {
+  return {
+    kind: `k_${Math.random().toString(36).slice(2, 8)}`,
+    label: "",
+    icon: "highball",
+    color: "#e45a1f",
+    ml: 100,
+    abv: 10,
+    points: 1,
+    alcohol: true,
+  };
+}
+
+export const kindGradient = (color: string) =>
+  `linear-gradient(180deg, ${color}, color-mix(in srgb, ${color} 55%, #000))`;
+
+// Older saved menus used an emoji field; map them onto the icon set.
+export function normalizeKind(k: KindDef): KindDef {
+  if (isIcon(k.icon)) return k;
+  const byDefault = DEFAULT_KINDS.find((d) => d.kind === k.kind);
+  return { ...k, icon: byDefault?.icon ?? "highball" };
+}
+
+// Readable accent for icons/text on the dark background.
+export const kindTint = (color: string) => `color-mix(in srgb, ${color} 60%, #fff)`;

@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getBrowserClient, hasSupabase } from "./supabase";
-import { KIND_LIST, type Kind } from "./kinds";
+import type { KindDef } from "./kinds";
 import type { Drink, Player } from "./stats";
 
 const DEMO_PLAYERS: Player[] = ["Анна", "Марк", "Олена", "Дмитро", "Софія", "Тарас"].map(
   (name, i) => ({ id: `demo-${i}`, name, avatar_url: null }),
 );
 
-function demoDrink(): Drink {
-  const kind = KIND_LIST[Math.floor(Math.random() * KIND_LIST.length)] as Kind;
+function demoDrink(kinds: KindDef[]): Drink {
+  const kind = kinds[Math.floor(Math.random() * kinds.length)].kind;
   const player = DEMO_PLAYERS[Math.floor(Math.random() * DEMO_PLAYERS.length)];
   return {
     id: crypto.randomUUID(),
@@ -20,7 +20,11 @@ function demoDrink(): Drink {
   };
 }
 
-export function useBoard() {
+export function useBoard(kinds: KindDef[]) {
+  const kindsRef = useRef(kinds);
+  useEffect(() => {
+    kindsRef.current = kinds;
+  }, [kinds]);
   const [players, setPlayers] = useState<Player[]>(hasSupabase ? [] : DEMO_PLAYERS);
   const [drinks, setDrinks] = useState<Drink[]>([]);
   const [ready, setReady] = useState(!hasSupabase);
@@ -37,8 +41,8 @@ export function useBoard() {
 
   useEffect(() => {
     if (!hasSupabase) {
-      const seed = setTimeout(() => setDrinks(Array.from({ length: 8 }, demoDrink)), 0);
-      const t = setInterval(() => setDrinks((d) => [demoDrink(), ...d]), 4000);
+      const seed = setTimeout(() => setDrinks(Array.from({ length: 8 }, () => demoDrink(kindsRef.current))), 0);
+      const t = setInterval(() => setDrinks((d) => [demoDrink(kindsRef.current), ...d]), 4000);
       return () => {
         clearTimeout(seed);
         clearInterval(t);
