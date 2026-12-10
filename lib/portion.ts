@@ -43,7 +43,7 @@ export function measureFor(k: KindDef, pick: number, count: number) {
   return sorted[Math.min(Math.min(pick, count - 1), sorted.length - 1)];
 }
 
-// Whether the drawer is showing the stats view (the size switch means nothing there, so its footer hides).
+// Whether the size switch (the drawer footer) should hide: it means nothing on the stats view or the confirmation.
 let chart = false;
 const chartListeners = new Set<() => void>();
 export function setChartOpen(next: boolean) {

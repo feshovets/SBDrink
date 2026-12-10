@@ -4,7 +4,7 @@ import { loadKinds } from "@/lib/serverKinds";
 import { defaultMl } from "@/lib/kinds";
 import { computeRows, type Drink, type Player } from "@/lib/stats";
 
-const COOLDOWN_MS = 20_000;
+const COOLDOWN_MS = 400; // only stops a true double submit (two devices/tabs); the app also guards taps on screen
 
 export async function GET(req: Request) {
   const ctx = await resolvePlayer(req, new URL(req.url).searchParams.get("token"));

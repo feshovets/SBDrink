@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { fmtUnits, kindTint, unitWord, unitsFor, usesShots, type KindDef, type Measure } from "@/lib/kinds";
+import { fmtUnits, kindTint, unitWord, unitsFor, usesShots, type IconName, type KindDef, type Measure } from "@/lib/kinds";
 import type { MiniDrink } from "@/lib/breakdown";
 import { computeRows } from "@/lib/stats";
 import { DEMO_ME_ID, DEMO_PLAYERS, mockAddMyDrink, mockRemoveMyLatest, useMockData } from "@/lib/mockStore";
@@ -42,9 +42,9 @@ const blobToDataUrl = (blob: Blob) =>
 // a second one, and the same drink is locked for a while after it is logged.
 type Step = "pick" | "done";
 type View = "drinks" | "chart";
-type Last = { kind: string; label: string; measure: string; units: number; shots: boolean };
+type Last = { kind: string; label: string; measure: string; units: number; shots: boolean; icon: IconName; color: string; ml: number; count: number };
 
-const LOCK_MS = 15_000; // the same drink can't be logged again right away
+const LOCK_MS = 8_000; // the same drink card stays locked for a few seconds after logging ("Ще одну" is the deliberate way to log another)
 const ARM_MS = 450; // buttons on a new screen ignore taps for a moment, so a double tap can't slip through
 
 // Survives the sheet being closed and reopened (the component remounts each time).
@@ -83,6 +83,14 @@ export function PlayerView({
   const [locks, setLocks] = useState<Record<string, number>>(memory.locks);
   const [clock, setClock] = useState(() => Date.now());
   const inflight = useRef(false);
+
+  // The size switch (drawer footer) is only useful while picking a drink.
+  const hideSize = view === "chart" || step === "done";
+  useEffect(() => {
+    if (!embedded) return;
+    setChartOpen(hideSize);
+    return () => setChartOpen(false);
+  }, [embedded, hideSize]);
 
   // Demo: everything comes from the shared mock data, so the cabinet and the board always agree.
   const demoMe = useMemo<Me | null>(() => {
@@ -147,14 +155,22 @@ export function PlayerView({
     return () => clearTimeout(id);
   }, []);
 
+  // While any card is locked, tick once a second so its countdown moves.
+  const anyLock = Object.values(locks).some((u) => u > clock);
+  useEffect(() => {
+    if (!anyLock) return;
+    const id = setInterval(() => setClock(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [anyLock]);
   const locked = (kind: string) => (locks[kind] ?? 0) > clock;
   function arm() {
     setArmed(false);
     setTimeout(() => setArmed(true), ARM_MS);
   }
 
-  async function logMeasure(k: KindDef, m: Measure) {
-    if (!armed || inflight.current || locked(k.kind)) return;
+  // `again`: the deliberate "Ще одну" button on the confirmation, which bypasses the card lock.
+  async function logMeasure(k: KindDef, m: Measure, again = false) {
+    if (!armed || inflight.current || (!again && locked(k.kind))) return;
     inflight.current = true;
     setBusy(true);
     try {
@@ -168,13 +184,14 @@ export function PlayerView({
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
         setMsg(t(j.error ?? "genericErr"));
-        setStep("pick");
+        if (!again) setStep("pick"); // a failed "Ще одну" keeps the confirmation (the earlier drinks are still logged)
         arm();
         return;
       }
       const units = unitsFor(k, m.ml);
       const now = Date.now();
-      memory.last = { kind: k.kind, label: k.label, measure: m.label, units, shots: usesShots(k) };
+      const same = again && memory.last?.kind === k.kind && memory.last.ml === m.ml;
+      memory.last = { kind: k.kind, label: k.label, measure: m.label, units, shots: usesShots(k), icon: k.icon, color: k.color, ml: m.ml, count: same ? (memory.last?.count ?? 1) + 1 : 1 };
       memory.locks = { ...memory.locks, [k.kind]: now + LOCK_MS };
       setLast(memory.last);
       setLocks(memory.locks);
@@ -197,6 +214,9 @@ export function PlayerView({
     inflight.current = true;
     setBusy(true);
     try {
+      // Keep the in-flight flag up across at least one tick, so a second tap in the same instant (the demo
+      // path has no network wait) is ignored instead of undoing two drinks.
+      await Promise.resolve();
       if (demo) {
         mockRemoveMyLatest();
       } else {
@@ -205,6 +225,13 @@ export function PlayerView({
           headers: { "Content-Type": "application/json", ...authHeaders },
           body: JSON.stringify({ token }),
         });
+      }
+      if (last && last.count > 1) {
+        // Several in a row: only the latest one is undone, the confirmation stays.
+        memory.last = { ...last, count: last.count - 1 };
+        setLast(memory.last);
+        arm();
+        return;
       }
       if (last) {
         const { [last.kind]: _gone, ...rest } = memory.locks;
@@ -320,9 +347,7 @@ export function PlayerView({
           onRemovePhoto={removePhoto}
           statsOpen={view === "chart"}
           onToggleStats={() => {
-            const next = view === "chart" ? "drinks" : "chart";
-            setView(next);
-            setChartOpen(next === "chart");
+            setView(view === "chart" ? "drinks" : "chart");
           }}
         />
 
@@ -387,7 +412,7 @@ export function PlayerView({
                   </span>
                   {isLocked && (
                     <span className="absolute inset-0 flex items-center justify-center bg-[#1c0f09]/85 text-sm font-bold text-white">
-                      ✓ {t("justLogged")}
+                      ✓ {t("justLogged")} · {Math.max(1, Math.ceil(((locks[k.kind] ?? 0) - clock) / 1000))} с
                     </span>
                   )}
                 </motion.button>
@@ -397,28 +422,60 @@ export function PlayerView({
         )}
 
         {view === "drinks" && step === "done" && last && (
-          <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col gap-3">
-            <div className="panel flex flex-col items-center gap-1 px-4 py-6 text-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#1f8a5b] text-3xl text-white">✓</span>
-              <p className="mt-2 text-2xl font-extrabold">{t("doneTitle")}</p>
-              <p className="text-white/80">
-                {last.label} · {last.measure}
+          <div className="flex flex-col gap-3" style={{ perspective: 900 }}>
+            {/* The card flips in like a coin; the glass inside flips a full turn and lands with a small bounce. */}
+            <motion.div
+              initial={{ rotateX: -80, opacity: 0 }}
+              animate={{ rotateX: 0, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 180, damping: 18 }}
+              className="relative flex flex-col items-center gap-1 rounded-[10px] border border-white/12 bg-[#241109] px-4 pb-6 pt-7 text-center shadow-[0_3px_0_rgba(0,0,0,0.45)]"
+            >
+              <motion.span
+                key={last.count}
+                initial={{ rotateY: 0, scale: 0.6 }}
+                animate={{ rotateY: 360, scale: 1 }}
+                transition={{ duration: 0.8, ease: "easeOut", scale: { type: "spring", stiffness: 260, damping: 12 } }}
+                style={{ color: kindTint(last.color) }}
+                className="flex h-16 w-16 items-center justify-center rounded-full bg-white/[0.06]"
+              >
+                <DrinkIcon name={last.icon} className="h-9 w-9" />
+              </motion.span>
+              <p className="mt-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#5fd3a0]">
+                <span aria-hidden>✓</span> {t("doneTitle")}
               </p>
-              <p className="score text-3xl text-gold">
+              <p className="text-3xl font-extrabold leading-tight text-[#f4ece6]">
+                {last.label}
+                {last.count > 1 && <span className="ml-2 text-xl font-bold text-white/60">×{last.count}</span>}
+              </p>
+              <p className="score mt-1 text-4xl text-gold">
                 {last.shots ? (
                   <>
-                    +{fmtUnits(last.units)} <span className="text-base text-white/70">{unitWord(last.units)}</span>
+                    +{fmtUnits(last.units * last.count)}{" "}
+                    <span className="text-base font-semibold text-white/70">{unitWord(last.units * last.count)}</span>
                   </>
+                ) : last.count > 1 ? (
+                  <>+{last.count} × {last.measure}</>
                 ) : (
                   <>+{last.measure}</>
                 )}
               </p>
-            </div>
+            </motion.div>
+            <button
+              onClick={() => {
+                const k = byId[last.kind];
+                const m = k?.measures.find((x) => x.ml === last.ml);
+                if (k && m) logMeasure(k, m, true);
+              }}
+              disabled={busy || !armed}
+              className="min-h-12 rounded-[10px] border border-white/20 bg-white/[0.04] text-base font-semibold text-[#f4ece6] disabled:opacity-60"
+            >
+              + {t("another")}
+            </button>
             <div className="grid grid-cols-2 gap-3">
               <button
                 onClick={undo}
                 disabled={busy || !armed}
-                className="min-h-14 rounded-[10px] border-2 border-red-300/60 text-base font-bold text-red-200 disabled:opacity-60"
+                className="min-h-14 rounded-[10px] border border-red-300/50 text-base font-semibold text-red-200 disabled:opacity-60"
               >
                 {t("cancelDrink")}
               </button>
@@ -430,7 +487,7 @@ export function PlayerView({
                 {t("finish")}
               </button>
             </div>
-          </motion.div>
+          </div>
         )}
 
         <p role="status" aria-live="polite" className="min-h-6 text-sm font-semibold text-gold">
@@ -438,7 +495,7 @@ export function PlayerView({
         </p>
 
         {/* In the drawer the switch is its footer; on the full page it sticks to the bottom. */}
-        {!embedded && <SizeSwitch className="sticky bottom-3 z-10 shadow-[0_8px_24px_rgba(0,0,0,0.5)]" />}
+        {!embedded && view === "drinks" && step === "pick" && <SizeSwitch className="sticky bottom-3 z-10 shadow-[0_8px_24px_rgba(0,0,0,0.5)]" />}
 
         {!embedded && view === "drinks" && step === "pick" && (
           <div className="flex flex-col gap-3">
