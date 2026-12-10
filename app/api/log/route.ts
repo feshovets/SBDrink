@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolvePlayer } from "@/lib/auth";
 import { loadKinds } from "@/lib/serverKinds";
+import { round1 } from "@/lib/kinds";
 import { computeRows, type Drink, type Player } from "@/lib/stats";
 
 const COOLDOWN_MS = 20_000;
@@ -19,11 +20,11 @@ export async function GET(req: Request) {
   const above = idx > 0 ? rows[idx - 1] : null;
   return NextResponse.json({
     player: ctx.player,
-    points: mine?.points ?? 0,
+    units: mine?.units ?? 0,
     alcohol: mine?.alcohol ?? 0,
     rank: idx + 1,
     total: rows.length,
-    chase: above ? { name: above.player.name, gap: above.points - (mine?.points ?? 0) + 1 } : null,
+    chase: above ? { name: above.player.name, gap: round1(above.units - (mine?.units ?? 0) + 0.1) } : null,
   });
 }
 

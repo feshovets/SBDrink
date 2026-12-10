@@ -14,11 +14,10 @@ const DICT = {
   removeKind: "Видалити напій",
   colorLabel: "Колір",
   pickIcon: "Іконка",
+  "stat.people": "Людей",
   "stat.drinks": "Напоїв",
+  "stat.units": "Чарок",
   "stat.litres": "Літрів",
-  "stat.pure": "Спирту, мл",
-  pts: "балів",
-  ptsShort: "pts",
   popPts: "+{n}",
   kindsTitle: "Меню напоїв",
   kindsHint: "Додавай, міняй і прибирай напої. Стандартні завжди можна повернути.",
@@ -26,7 +25,7 @@ const DICT = {
   kindName: "Назва",
   fieldMl: "Об'єм, мл",
   fieldAbv: "Міцність, %",
-  fieldPts: "Бали",
+  unitsHint: "≈ {n} {u} за порцію",
   fieldAlc: "Алкоголь",
   addKind: "+ Додати напій",
   saveKinds: "Зберегти",
@@ -48,7 +47,7 @@ const DICT = {
   "badge.water": "Hydration mode",
   yourDash: "Твій кабінет",
   rank: "Місце {r} з {n}",
-  chase: "Ще {m} pts, і ти обганяєш {name}",
+  chase: "Ще {m} {u}, і ти обганяєш {name}",
   leading: "Ти на вершині. Тримай позицію",
   tapHint: "Тапни напій, щоб записати",
   logged: "Записано: {kind}",
@@ -86,6 +85,10 @@ const DICT = {
 } as const;
 
 export type Key = keyof typeof DICT;
+
+// Log button: the plain label on a first visit (so it is obvious where to tap), then these rotate.
+export const LOG_LABEL_CLEAR = DICT.logBtn;
+export const LOG_LABELS_FUN = ["Ще по одній!", "Наливай!", "Будьмо!", "Cheers!", "За Різдво!", "Вмазати!"] as const;
 type Vars = Record<string, string | number>;
 
 export function useT() {

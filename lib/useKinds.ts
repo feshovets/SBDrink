@@ -21,7 +21,7 @@ function valid(x: unknown): x is KindDef[] {
   return (
     Array.isArray(x) &&
     x.length > 0 &&
-    x.every((k) => k && typeof k.kind === "string" && typeof k.label === "string" && typeof k.points === "number")
+    x.every((k) => k && typeof k.kind === "string" && typeof k.label === "string" && typeof k.ml === "number")
   );
 }
 

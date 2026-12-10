@@ -7,10 +7,41 @@ import { AnimatePresence, motion } from "framer-motion";
 import { getBrowserClient, hasSupabase } from "@/lib/supabase";
 import { TOKEN_KEY } from "@/lib/token";
 import { useTelegram } from "@/lib/telegram/client";
-import { useT } from "@/lib/i18n";
+import { LOG_LABELS_FUN, LOG_LABEL_CLEAR, useT } from "@/lib/i18n";
 import { PlayerView } from "./PlayerView";
 
 const noop = () => () => {};
+
+// Button label: plain on the very first visit, a random fun one after the sheet has been used.
+const SEEN_KEY = "sbd.logSeen";
+let currentLabel: string | null = null;
+const labelListeners = new Set<() => void>();
+const hasUsedLog = () => {
+  try {
+    return localStorage.getItem(SEEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const rollLabel = (prev: string | null) => {
+  const pool = LOG_LABELS_FUN.filter((l) => l !== prev);
+  return pool[Math.floor(Math.random() * pool.length)];
+};
+const getLabel = () => (currentLabel ??= hasUsedLog() ? rollLabel(null) : LOG_LABEL_CLEAR);
+const getServerLabel = () => LOG_LABEL_CLEAR;
+const subscribeLabel = (cb: () => void) => {
+  labelListeners.add(cb);
+  return () => {
+    labelListeners.delete(cb);
+  };
+};
+function markUsedAndReroll() {
+  try {
+    localStorage.setItem(SEEN_KEY, "1");
+  } catch {}
+  currentLabel = rollLabel(currentLabel);
+  labelListeners.forEach((f) => f());
+}
 const useMounted = () => useSyncExternalStore(noop, () => true, () => false);
 
 // The interactive drink tiles for whoever is using the app (mock demo user, Telegram user, or link token).
@@ -64,14 +95,22 @@ export function LogSheet() {
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
-  const close = () => setOpen(false);
+  const label = useSyncExternalStore(subscribeLabel, getLabel, getServerLabel);
+  const close = () => {
+    setOpen(false);
+    markUsedAndReroll();
+  };
 
   useEffect(() => {
     if (!open) return;
     const main = document.querySelector("main");
     main?.setAttribute("inert", "");
     const raf = requestAnimationFrame(() => sheetRef.current?.focus());
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      markUsedAndReroll();
+    };
     window.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -91,12 +130,14 @@ export function LogSheet() {
         <button
           ref={btnRef}
           onClick={() => setOpen(true)}
-          className="btn-game btn-primary pointer-events-auto mx-auto flex h-14 w-full max-w-md items-center justify-center gap-2 text-lg"
+          className="pointer-events-auto mx-auto flex h-14 w-full max-w-md items-center justify-center gap-3 rounded-full bg-[#f4ece6] text-base font-bold text-[#180c07] shadow-[0_10px_28px_rgba(0,0,0,0.5)] transition-transform active:scale-[0.97]"
         >
-          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          {t("logBtn")}
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sb-orange text-white">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden>
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </span>
+          {label}
         </button>
       </div>
 

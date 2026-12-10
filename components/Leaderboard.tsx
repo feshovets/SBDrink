@@ -7,7 +7,7 @@ import { useBoard } from "@/lib/useBoard";
 import { useKinds } from "@/lib/useKinds";
 import { computeRows, computeTotals } from "@/lib/stats";
 import { useT } from "@/lib/i18n";
-import { kindTint } from "@/lib/kinds";
+import { fmtUnits, kindTint, unitWord } from "@/lib/kinds";
 import { Avatar } from "./Avatar";
 import { SiteHeader } from "./SiteHeader";
 import { LogSheet } from "./LogSheet";
@@ -25,8 +25,8 @@ export function Leaderboard() {
   const t = useT();
   const totals = useMemo(() => computeTotals(drinks, byId), [drinks, byId]);
   const rows = useMemo(() => computeRows(players, drinks, now, byId), [players, drinks, now, byId]);
-  // Ties share a rank (1, 1, 3); rows are already sorted by points.
-  const ranks = useMemo(() => rows.map((r) => rows.findIndex((x) => x.points === r.points) + 1), [rows]);
+  // Ties share a rank (1, 1, 3); rows are already sorted by units.
+  const ranks = useMemo(() => rows.map((r) => rows.findIndex((x) => x.units === r.units) + 1), [rows]);
   const names = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
 
   const lastMilestone = useRef<number | null>(null);
@@ -41,7 +41,7 @@ export function Leaderboard() {
   }, [totals.drinks]);
 
   useEffect(() => {
-    const top = rows[0]?.points ? rows[0].player.id : null;
+    const top = rows[0]?.units ? rows[0].player.id : null;
     if (leader.current && top && top !== leader.current) {
       fireConfetti({ particleCount: 80, spread: 60, origin: { y: 0.5 }, colors: XMAS });
     }
@@ -63,23 +63,32 @@ export function Leaderboard() {
         <section className="panel grid grid-cols-3 divide-x divide-white/10 py-4 md:py-6">
           <Stat label={t("stat.drinks")} value={String(totals.drinks)} />
           <Stat label={t("stat.litres")} value={totals.litres.toFixed(1)} />
-          <Stat label={t("stat.pure")} value={Math.round(totals.pureMl).toString()} />
+          <Stat label={t("stat.units")} value={fmtUnits(totals.units)} />
         </section>
 
         <TopKinds kinds={kinds} counts={totals.byKind} />
 
         <div className="grid flex-1 grid-cols-1 gap-8 lg:grid-cols-[1fr_320px] lg:gap-10">
           <section className="min-w-0">
-            <div className="mb-3 flex items-baseline justify-between">
+            <div className="mb-3 flex items-center gap-2.5">
               <h2 className="section-title">{t("board")}</h2>
-              <span className="text-[13px] font-medium text-white/55">{t("pts")}</span>
+              <span
+                aria-label={`${t("stat.people")}: ${players.length}`}
+                className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[13px] font-semibold text-white/75"
+              >
+                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+                </svg>
+                {players.length}
+              </span>
             </div>
             {!ready && <p className="text-white/60">{t("syncing")}</p>}
             {ready && rows.length === 0 && <p className="text-white/60">{t("empty")}</p>}
             <ul className="flex flex-col gap-2.5 md:gap-3">
               {rows.map((r, i) => {
-                const leader = ranks[i] === 1 && r.points > 0;
-                const medal = r.points > 0 && ranks[i] <= 3;
+                const leader = ranks[i] === 1 && r.units > 0;
+                const medal = r.units > 0 && ranks[i] <= 3;
                 const badge = BADGE_ORDER.find((b) => r.badges.includes(b));
                 return (
                   <Fragment key={r.player.id}>
@@ -92,7 +101,7 @@ export function Leaderboard() {
                       layout
                       transition={{ type: "spring", stiffness: 350, damping: 35 }}
                       className={`row-card flex items-center gap-3 p-3 md:gap-4 md:p-4 ${
-                        leader ? "panel-gold !bg-[#2a1a0c]" : ""
+                        leader ? "row-leader" : ""
                       }`}
                     >
                       <span
@@ -100,7 +109,7 @@ export function Leaderboard() {
                           medal ? `rank-${ranks[i]}` : "text-white/50"
                         }`}
                       >
-                        {r.points > 0 ? ranks[i] : "–"}
+                        {r.units > 0 ? ranks[i] : "–"}
                       </span>
                       <Avatar name={r.player.name} url={r.player.avatar_url} size={i < 3 ? 48 : 40} />
                       <div className="min-w-0 flex-1">
@@ -113,13 +122,14 @@ export function Leaderboard() {
                       </div>
                       <div className="shrink-0 text-right">
                         <motion.p
-                          key={r.points}
+                          key={r.units}
                           initial={{ scale: 1.2 }}
                           animate={{ scale: 1 }}
                           className={`score origin-right text-2xl md:text-3xl ${leader ? "score-gold" : ""}`}
                         >
-                          {r.points}
+                          {fmtUnits(r.units)}
                         </motion.p>
+                        <p className="mt-1 text-[11px] font-medium text-white/55">{unitWord(r.units)}</p>
                       </div>
                     </motion.li>
                   </Fragment>
@@ -171,7 +181,7 @@ function Stat({ label, value }: { label: string; value: string }) {
         key={value}
         initial={{ scale: 1.1 }}
         animate={{ scale: 1 }}
-        className="num mt-2 origin-left text-2xl min-[400px]:text-3xl md:text-4xl"
+        className="num mt-2 origin-left whitespace-nowrap text-2xl min-[400px]:text-3xl md:text-4xl"
       >
         {value}
       </motion.p>

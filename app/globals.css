@@ -152,13 +152,6 @@ main {
   border-radius: var(--radius-card);
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
 }
-.panel-gold {
-  border-color: var(--gold);
-  box-shadow:
-    0 4px 0 rgba(0, 0, 0, 0.5),
-    0 0 26px rgba(255, 190, 40, 0.4);
-}
-
 /* Christmas lights garland */
 .lights-strip {
   position: relative;
@@ -190,12 +183,16 @@ main {
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
 }
 
-/* Leader row: must come after .row-card so the gold border wins. */
-.row-card.panel-gold {
-  border-color: var(--gold);
-  box-shadow:
-    0 3px 0 rgba(0, 0, 0, 0.45),
-    0 0 26px rgba(255, 190, 40, 0.35);
+/* Leader row: a slow, warm gold shimmer instead of a border. Text stays >= 4.5:1 on every stop. */
+.row-card.row-leader {
+  border-color: rgba(255, 211, 77, 0.18);
+  background: linear-gradient(100deg, #2a1a0c 0%, #5f4310 28%, #7a5818 50%, #5f4310 72%, #2a1a0c 100%);
+  background-size: 260% 100%;
+  animation: leader-shimmer 6s ease-in-out infinite alternate;
+}
+@keyframes leader-shimmer {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
 }
 
 :focus-visible {
@@ -280,5 +277,5 @@ label:has(:focus-visible) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .snowflake, .lights-strip, .dot, .xp-pop { animation: none; }
+  .snowflake, .lights-strip, .dot, .xp-pop, .row-leader { animation: none; }
 }

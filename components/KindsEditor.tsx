@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ICON_NAMES, kindTint, newKind, type KindDef } from "@/lib/kinds";
+import { ICON_NAMES, fmtUnits, kindTint, newKind, unitWord, unitsOf, type KindDef } from "@/lib/kinds";
 import { DrinkIcon } from "./DrinkIcon";
 import { useKinds } from "@/lib/useKinds";
 import { useT } from "@/lib/i18n";
@@ -33,7 +33,6 @@ export function KindsEditor() {
         label: k.label.trim(),
         ml: Math.max(0, k.ml),
         abv: Math.min(100, Math.max(0, k.abv)),
-        points: Math.max(0, Math.round(k.points)),
       })),
     );
     setDraft(null);
@@ -104,11 +103,13 @@ export function KindsEditor() {
               ))}
             </div>
           )}
-          <div className="grid grid-cols-3 gap-2 [&_input]:min-w-0">
+          <div className="grid grid-cols-2 gap-2 [&_input]:min-w-0">
             <Field label={t("fieldMl")} value={k.ml} onChange={(v) => patch(i, { ml: num(v) })} />
             <Field label={t("fieldAbv")} value={k.abv} onChange={(v) => patch(i, { abv: num(v) })} />
-            <Field label={t("fieldPts")} value={k.points} onChange={(v) => patch(i, { points: num(v) })} />
           </div>
+          <p className="text-sm font-semibold text-white/80">
+            {t("unitsHint", { n: fmtUnits(unitsOf(k)), u: unitWord(unitsOf(k)) })}
+          </p>
           <label className="flex min-h-11 items-center gap-2 text-sm text-white/80">
             <input
               type="checkbox"

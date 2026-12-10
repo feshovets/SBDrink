@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fireConfetti } from "@/lib/confetti";
 import { motion } from "framer-motion";
-import { kindTileStyle, type KindDef } from "@/lib/kinds";
+import { fmtUnits, kindTileStyle, round1, unitWord, unitsOf, type KindDef } from "@/lib/kinds";
 import { useKinds } from "@/lib/useKinds";
 import { squareJpeg } from "@/lib/image";
 import { hasSupabase } from "@/lib/supabase";
@@ -15,22 +15,22 @@ import { TOKEN_KEY } from "@/lib/token";
 
 type Me = {
   player: { name: string; avatar_url: string | null };
-  points: number;
+  units: number;
   alcohol: number;
   rank: number;
   total: number;
   chase: { name: string; gap: number } | null;
 };
 
-function demoMe(points: number, name: string): Me {
-  const rank = Math.max(1, 6 - Math.floor(points / 4));
+function demoMe(units: number, name: string): Me {
+  const rank = Math.max(1, 6 - Math.floor(units / 4));
   return {
     player: { name, avatar_url: null },
-    points,
-    alcohol: Math.floor(points / 2),
+    units: round1(units),
+    alcohol: Math.floor(units / 2),
     rank,
     total: 6,
-    chase: rank > 1 ? { name: "Марк", gap: 4 - (points % 4) } : null,
+    chase: rank > 1 ? { name: "Марк", gap: round1(4 - (units % 4)) || 4 } : null,
   };
 }
 
@@ -109,7 +109,7 @@ export function PlayerView({
       setMsg(t("logged", { kind: k.label }));
       setPop((p) => ({ kind, n: (p?.n ?? 0) + 1 }));
       if (demo) {
-        setMe((m) => demoMe((m?.points ?? 0) + (byId[kind]?.points ?? 0), demoName));
+        setMe((m) => demoMe((m?.units ?? 0) + (byId[kind] ? unitsOf(byId[kind]) : 0), demoName));
         window.dispatchEvent(new CustomEvent("sbd:mock-drink", { detail: { kind } }));
       }
       navigator.vibrate?.(40);
@@ -132,7 +132,7 @@ export function PlayerView({
 
   async function undo() {
     if (demo) {
-      setMe((m) => demoMe(Math.max(0, (m?.points ?? 0) - 2), demoName));
+      setMe((m) => demoMe(Math.max(0, (m?.units ?? 0) - 2), demoName));
       window.dispatchEvent(new CustomEvent("sbd:mock-undo"));
       setMsg(t("undone"));
       return;
@@ -201,19 +201,19 @@ export function PlayerView({
           </div>
           <div className="text-right">
             <motion.p
-              key={me.points}
+              key={me.units}
               initial={{ scale: 1.3 }}
               animate={{ scale: 1 }}
               className="score text-4xl"
             >
-              {me.points}
+              {fmtUnits(me.units)}
             </motion.p>
-            <p className="text-xs text-white/60">{t("pts")}</p>
+            <p className="text-xs text-white/60">{unitWord(me.units)}</p>
           </div>
         </div>
 
         <p className="-mt-1 px-1 text-sm text-white/70">
-          {me.chase ? t("chase", { m: me.chase.gap, name: me.chase.name }) : t("leading")}
+          {me.chase ? t("chase", { m: fmtUnits(me.chase.gap), u: unitWord(me.chase.gap), name: me.chase.name }) : t("leading")}
         </p>
 
         {!preview && (
@@ -232,14 +232,14 @@ export function PlayerView({
               <DrinkIcon name={k.icon} className="h-9 w-9" />
               <span className="mt-2 block text-lg font-extrabold leading-tight drop-shadow">{k.label}</span>
               <span className="block text-xs font-semibold opacity-90">
-                +{k.points} {t("ptsShort")}
+                +{fmtUnits(unitsOf(k))} {unitWord(unitsOf(k))}
               </span>
               {pop?.kind === k.kind && (
                 <span
                   key={pop.n}
                   className="xp-pop absolute right-3 top-2 font-display text-2xl font-black italic text-white drop-shadow-[0_2px_0_rgba(0,0,0,0.6)]"
                 >
-                  {t("popPts", { n: k.points })}
+                  {t("popPts", { n: fmtUnits(unitsOf(k)) })}
                 </span>
               )}
             </motion.button>
