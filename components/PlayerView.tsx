@@ -227,7 +227,7 @@ export function PlayerView({
               disabled={busy}
               onClick={(e) => log(k, e)}
               style={kindTileStyle(k.color)}
-              className="relative min-h-[112px] overflow-visible rounded-2xl border-2 border-white/35 p-4 text-left shadow-[0_6px_0_rgba(0,0,0,0.6),inset_0_2px_0_rgba(255,255,255,0.3)] disabled:opacity-60 [&:last-child:nth-child(odd)]:col-span-2"
+              className="relative min-h-[112px] overflow-visible rounded-[10px] border-2 border-white/35 p-4 text-left shadow-[0_6px_0_rgba(0,0,0,0.6),inset_0_2px_0_rgba(255,255,255,0.3)] disabled:opacity-60 [&:last-child:nth-child(odd)]:col-span-2"
             >
               <DrinkIcon name={k.icon} className="h-9 w-9" />
               <span className="mt-2 block text-lg font-extrabold leading-tight drop-shadow">{k.label}</span>

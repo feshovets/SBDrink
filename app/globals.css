@@ -12,6 +12,7 @@
   --bg-1: #2a1409;
   --bg-2: #120804;
   --panel: #231009;
+  --radius-card: 10px;
 }
 
 @theme inline {
@@ -148,7 +149,7 @@ main {
     linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.01) 55%),
     var(--panel);
   border: 2px solid rgba(255, 190, 150, 0.2);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
 }
 .panel-gold {
@@ -185,7 +186,7 @@ main {
     linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 50%),
     #1c0f09;
   border: 2px solid rgba(255, 190, 150, 0.16);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
 }
 
@@ -213,7 +214,7 @@ label:has(:focus-visible) {
 }
 
 .btn-game {
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   border: 2px solid rgba(255, 190, 150, 0.3);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.02));
   font-weight: 700;
@@ -233,7 +234,7 @@ label:has(:focus-visible) {
 .field {
   background: rgba(0, 0, 0, 0.35);
   border: 2px solid rgba(255, 190, 150, 0.22);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   color: #fff;
   padding: 0.75rem 1rem;
 }

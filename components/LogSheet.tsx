@@ -121,7 +121,7 @@ export function LogSheet() {
                 role="dialog"
                 aria-modal="true"
                 aria-label={t("logBtn")}
-                className="fixed inset-x-0 bottom-0 z-[101] mx-auto max-h-[92vh] max-w-md overflow-y-auto rounded-t-3xl border-2 border-b-0 border-white/15 bg-[#1c0f09] px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_rgba(0,0,0,0.55)] outline-none"
+                className="fixed inset-x-0 bottom-0 z-[101] mx-auto max-h-[92vh] max-w-md overflow-y-auto rounded-t-2xl border-2 border-b-0 border-white/15 bg-[#1c0f09] px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_rgba(0,0,0,0.55)] outline-none"
                 initial={{ y: "100%" }}
                 animate={{ y: 0 }}
                 exit={{ y: "100%" }}

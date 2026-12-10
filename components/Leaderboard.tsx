@@ -10,7 +10,6 @@ import { useT } from "@/lib/i18n";
 import { kindTint } from "@/lib/kinds";
 import { Avatar } from "./Avatar";
 import { SiteHeader } from "./SiteHeader";
-import { FallenTree } from "./FallenTree";
 import { LogSheet } from "./LogSheet";
 import { TopKinds } from "./TopKinds";
 import { DrinkIcon } from "./DrinkIcon";
@@ -59,10 +58,7 @@ export function Leaderboard() {
     <>
       <div className="lights-strip" />
       <main className="mx-auto flex min-h-screen w-full max-w-[1200px] flex-col gap-6 px-4 pb-32 pt-4 md:gap-8 md:px-10 md:pb-10 md:pt-6">
-        <div className="relative">
-          <FallenTree className="pointer-events-none absolute -top-3 right-0 w-36 opacity-80 md:-top-8 md:w-56" />
-          <SiteHeader />
-        </div>
+        <SiteHeader />
 
         <section className="panel grid grid-cols-3 divide-x divide-white/10 py-4 md:py-6">
           <Stat label={t("stat.drinks")} value={String(totals.drinks)} />
