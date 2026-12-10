@@ -29,8 +29,8 @@ const SHOT: Measure[] = [
   { label: "1 чарка", ml: 50 },
 ];
 const GLASS: Measure[] = [
-  { label: "100 мл", ml: 100 },
   { label: "150 мл", ml: 150 },
+  { label: "250 мл", ml: 250 },
 ];
 
 // Defaults are always available: "reset" in the admin restores exactly these.
@@ -137,7 +137,7 @@ export const kindTint = (color: string) => `color-mix(in srgb, ${color} 60%, #ff
 // ---- Canonical units -------------------------------------------------------------------------
 // Score = "чарки" (shots). 1 unit = 1 чарка = 50 ml of a 40% drink = 20 ml of pure alcohol.
 // Every logged serving is rounded to the nearest quarter, so scores stay clean and add up exactly:
-//   ½ чарки = 0.5 · 1 чарка = 1 · beer 0.33 л = 0.75 · beer 0.5 л = 1.25 · wine 150 мл = 1
+//   ½ чарки = 0.5 · 1 чарка = 1 · beer 0.33 л = 0.75 · beer 0.5 л = 1.25 · wine 150 мл = 1 · wine 250 мл = 1.5
 // Drinks marked non-alcoholic score 0.
 export const PURE_ML_PER_UNIT = 20;
 export const UNIT_STEP = 0.25;

@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
 import { AnimatePresence, motion, useDragControls } from "framer-motion";
-import { getBrowserClient, hasSupabase } from "@/lib/supabase";
+import { hasSupabase } from "@/lib/supabase";
 import { TOKEN_KEY } from "@/lib/token";
 import { useTelegram } from "@/lib/telegram/client";
 import { LOG_LABELS_FUN, LOG_LABEL_CLEAR, useT } from "@/lib/i18n";
 import { PlayerView } from "./PlayerView";
+import { SizeSwitch } from "./SizeSwitch";
+import { resetPortion } from "@/lib/portion";
 
 const noop = () => () => {};
 
@@ -69,20 +70,6 @@ function LogContent({ onDone }: { onDone: () => void }) {
       return null;
     }
   });
-  const [admin, setAdmin] = useState(!hasSupabase); // mock mode: the demo user is an admin
-
-  useEffect(() => {
-    if (!hasSupabase) return;
-    let alive = true;
-    getBrowserClient()
-      .auth.getSession()
-      .then(({ data }) => {
-        if (alive) setAdmin(Boolean(data.session));
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   let body: React.ReactNode;
   if (!hasSupabase) body = <PlayerView token="demo" embedded onDone={onDone} />;
@@ -90,16 +77,7 @@ function LogContent({ onDone }: { onDone: () => void }) {
   else if (token) body = <PlayerView token={token} embedded onDone={onDone} />;
   else body = <p className="note px-1 py-4">{tg.ready ? t("noPlayer") : t("loading")}</p>;
 
-  return (
-    <>
-      {body}
-      {admin && (
-        <Link href="/admin" className="mt-2 flex min-h-11 items-center justify-center text-sm font-semibold text-white/65 underline">
-          {t("navAdmin")}
-        </Link>
-      )}
-    </>
-  );
+  return body;
 }
 
 // Sticky "log" button + the panel it opens: a bottom drawer on phones, a centered dialog on desktop.
@@ -145,7 +123,10 @@ export function LogSheet() {
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-[#120804] via-[#120804]/85 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-8">
         <button
           ref={btnRef}
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            resetPortion(); // M by default every time the drawer opens
+            setOpen(true);
+          }}
           className="pointer-events-auto mx-auto flex h-14 w-full max-w-md items-center justify-center gap-3 rounded-full bg-[#f4ece6] text-base font-bold text-[#180c07] shadow-[0_10px_28px_rgba(0,0,0,0.5)] transition-transform active:scale-[0.97]"
         >
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sb-orange text-white">
@@ -221,6 +202,10 @@ export function LogSheet() {
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
                 <LogContent onDone={close} />
+                </div>
+                {/* Pinned footer, independent of the cards: the serving size for every drink. */}
+                <div className="shrink-0 border-t border-white/10 bg-[#1c0f09] px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                  <SizeSwitch />
                 </div>
                 </motion.div>
               </motion.div>

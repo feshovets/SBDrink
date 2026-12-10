@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { fmtUnits, kindTileStyle, unitWord, unitsFor, type KindDef, type Measure } from "@/lib/kinds";
+import { fmtUnits, kindTint, unitWord, unitsFor, type KindDef, type Measure } from "@/lib/kinds";
 import type { MiniDrink } from "@/lib/breakdown";
 import { computeRows } from "@/lib/stats";
 import { DEMO_ME_ID, DEMO_PLAYERS, mockAddMyDrink, mockRemoveMyLatest, useMockData } from "@/lib/mockStore";
@@ -14,6 +14,8 @@ import { useT } from "@/lib/i18n";
 import { TOKEN_KEY } from "@/lib/token";
 import { ProfileCard } from "./ProfileCard";
 import { Breakdown } from "./Breakdown";
+import { SizeSwitch } from "./SizeSwitch";
+import { measureFor, portionCount, usePortionIndex } from "@/lib/portion";
 import { Lights } from "./Lights";
 import { SiteHeader } from "./SiteHeader";
 import { DrinkIcon } from "./DrinkIcon";
@@ -73,6 +75,9 @@ export function PlayerView({
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<Step>("pick");
   const [view, setView] = useState<View>("drinks");
+  // One serving size for every card, picked with the S / M switch (see SizeSwitch); M by default.
+  const sizePick = usePortionIndex();
+  const sizeCount = portionCount(kinds);
   const [armed, setArmed] = useState(true);
   const [last, setLast] = useState<Last | null>(memory.last);
   const [locks, setLocks] = useState<Record<string, number>>(memory.locks);
@@ -339,45 +344,49 @@ export function PlayerView({
           <div className="grid grid-cols-2 gap-3">
             {kinds.map((k) => {
               const isLocked = locked(k.kind);
-              const style = kindTileStyle(k.color);
-              const onDark = style.color === "#fff";
+              const sizes = [...k.measures].sort((a, b) => a.ml - b.ml).slice(0, sizeCount);
+              const m = measureFor(k, sizePick, sizeCount);
+              // Calm, neutral cards: the drink's colour is only an accent. The whole card is one big tap target
+              // that logs the highlighted size; both sizes are always visible, the switch decides which is active.
               return (
-                <div
+                <motion.button
                   key={k.kind}
-                  style={style}
-                  className="relative flex flex-col gap-2 overflow-hidden rounded-[10px] border-2 border-white/35 p-2.5 min-[340px]:p-3 shadow-[0_6px_0_rgba(0,0,0,0.6),inset_0_2px_0_rgba(255,255,255,0.3)] [&:last-child:nth-child(odd)]:col-span-2"
+                  whileTap={{ scale: 0.97 }}
+                  aria-label={`${k.label}, ${m.label}`}
+                  disabled={busy || !armed || isLocked}
+                  onClick={() => logMeasure(k, m)}
+                  className="relative flex min-h-[96px] flex-col justify-between gap-4 overflow-hidden rounded-[10px] border border-white/12 bg-[#241109] px-3 py-3.5 text-left shadow-[0_3px_0_rgba(0,0,0,0.45)] active:bg-[#2e170c] disabled:opacity-60 [&:last-child:nth-child(odd)]:col-span-2"
                 >
-                  <div className="flex items-center gap-1.5">
-                    <DrinkIcon name={k.icon} className="h-5 w-5 shrink-0 min-[380px]:h-6 min-[380px]:w-6" />
-                    <span className="min-w-0 truncate text-[13px] font-extrabold leading-tight drop-shadow min-[340px]:text-sm min-[380px]:text-base">
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate text-sm font-bold leading-tight text-[#f4ece6] min-[340px]:text-[15px] min-[380px]:text-base">
                       {k.label}
                     </span>
-                  </div>
-                  {/* One tap logs the serving you pick: no extra screen to go through. */}
-                  <div className="grid auto-cols-fr grid-flow-col gap-2">
-                    {k.measures.map((m) => (
-                      <motion.button
-                        key={m.ml}
-                        whileTap={{ scale: 0.93 }}
-                        aria-label={`${k.label}, ${m.label}`}
-                        disabled={busy || !armed || isLocked}
-                        onClick={() => logMeasure(k, m)}
-                        className={`min-h-11 rounded-lg border px-1 text-[13px] font-bold disabled:opacity-60 ${
-                          onDark
-                            ? "border-white/40 bg-black/30 text-white active:bg-black/50"
-                            : "border-black/30 bg-white/40 text-[#1f1008] active:bg-white/60"
-                        }`}
-                      >
-                        {m.label}
-                      </motion.button>
-                    ))}
-                  </div>
+                    <span className="hidden shrink-0 min-[360px]:block" style={{ color: kindTint(k.color) }}>
+                      <DrinkIcon name={k.icon} className="h-6 w-6" />
+                    </span>
+                  </span>
+                  <span className="flex gap-1.5" aria-hidden>
+                    {sizes.map((sz) => {
+                      const active = sz.ml === m.ml;
+                      return (
+                        <span
+                          key={sz.ml}
+                          className={`min-w-0 flex-1 truncate rounded-md px-0.5 py-1.5 text-center text-[11px] font-bold leading-tight min-[340px]:px-1 min-[340px]:text-xs ${
+                            active ? "text-[#180c07]" : "bg-white/[0.06] text-white/45"
+                          }`}
+                          style={active ? { background: kindTint(k.color) } : undefined}
+                        >
+                          {sz.label}
+                        </span>
+                      );
+                    })}
+                  </span>
                   {isLocked && (
                     <span className="absolute inset-0 flex items-center justify-center bg-[#1c0f09]/85 text-sm font-bold text-white">
                       ✓ {t("justLogged")}
                     </span>
                   )}
-                </div>
+                </motion.button>
               );
             })}
           </div>
@@ -417,6 +426,9 @@ export function PlayerView({
         <p role="status" aria-live="polite" className="min-h-6 text-sm font-semibold text-gold">
           {msg}
         </p>
+
+        {/* In the drawer the switch is its footer; on the full page it sticks to the bottom. */}
+        {!embedded && <SizeSwitch className="sticky bottom-3 z-10 shadow-[0_8px_24px_rgba(0,0,0,0.5)]" />}
 
         {!embedded && view === "drinks" && step === "pick" && (
           <div className="flex flex-col gap-3">

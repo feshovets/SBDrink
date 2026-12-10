@@ -31,9 +31,9 @@ insert into drink_kinds (kind, label, icon, color, measures, abv, is_alcohol, so
   ('whisky',    'Віскі',      'whisky',    '#b8641c', '[{"label":"½ чарки","ml":25},{"label":"1 чарка","ml":50}]', 40, true, 1),
   ('tequila',   'Текіла',     'shot',      '#9fb83a', '[{"label":"½ чарки","ml":25},{"label":"1 чарка","ml":50}]', 40, true, 2),
   ('jager',     'Єгер',       'jager',     '#2f7d4f', '[{"label":"½ чарки","ml":25},{"label":"1 чарка","ml":50}]', 35, true, 3),
-  ('wine',      'Вино',       'wine',      '#b3264f', '[{"label":"100 мл","ml":100},{"label":"150 мл","ml":150}]', 12, true, 4),
+  ('wine',      'Вино',       'wine',      '#b3264f', '[{"label":"150 мл","ml":150},{"label":"250 мл","ml":250}]', 12, true, 4),
   ('gin',       'Джин',       'highball',  '#3fa7a3', '[{"label":"½ чарки","ml":25},{"label":"1 чарка","ml":50}]', 40, true, 5),
-  ('champagne', 'Шампанське', 'champagne', '#e7c458', '[{"label":"100 мл","ml":100},{"label":"150 мл","ml":150}]', 12, true, 6),
+  ('champagne', 'Шампанське', 'champagne', '#e7c458', '[{"label":"150 мл","ml":150},{"label":"250 мл","ml":250}]', 12, true, 6),
   ('nalyvka',   'Наливка',    'bottle',    '#a8203a', '[{"label":"½ чарки","ml":25},{"label":"1 чарка","ml":50}]', 25, true, 7);
 
 create table drinks (
