@@ -184,7 +184,7 @@ export function LogSheet() {
                   aria-label={t("logBtn")}
                   // A fixed height (dynamic viewport units, so mobile browser bars don't break it) means the
                   // panel never jumps in size when you switch tabs or screens; only its content scrolls.
-                  className="pointer-events-auto relative flex h-[88dvh] w-full max-w-md flex-col rounded-t-2xl border-2 border-b-0 border-white/15 bg-[#1c0f09] shadow-[0_-12px_40px_rgba(0,0,0,0.55)] outline-none md:h-[min(720px,86vh)] md:rounded-2xl md:border-b-2 md:shadow-[0_24px_60px_rgba(0,0,0,0.6)]"
+                  className="pointer-events-auto relative flex h-[82dvh] w-full max-w-md flex-col rounded-t-2xl border-2 border-b-0 border-white/15 bg-[#1c0f09] shadow-[0_-12px_40px_rgba(0,0,0,0.55)] outline-none md:h-[min(720px,86vh)] md:rounded-2xl md:border-b-2 md:shadow-[0_24px_60px_rgba(0,0,0,0.6)]"
                   initial={desktop ? { opacity: 0, scale: 0.96, y: 16 } : { y: "100%" }}
                   animate={desktop ? { opacity: 1, scale: 1, y: 0 } : { y: 0 }}
                   exit={desktop ? { opacity: 0, scale: 0.97, y: 8 } : { y: "100%" }}
@@ -200,12 +200,11 @@ export function LogSheet() {
                 >
                 {/* Fixed header: the close button never scrolls away. Only the header starts a drag-to-dismiss. */}
                 <div
-                  className="shrink-0 touch-none border-b border-white/10 px-4 pb-1 pt-1.5"
+                  className="shrink-0 touch-none border-b border-white/10 px-4 py-1"
                   onPointerDown={(e) => {
                     if (!desktop) dragControls.start(e);
                   }}
                 >
-                  <div className="mx-auto h-1 w-9 rounded-full bg-white/25 md:hidden" />
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-base font-bold">{t("logBtn")}</p>
                     <button

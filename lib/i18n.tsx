@@ -60,6 +60,7 @@ const DICT = {
   tabChart: "Графік",
   pureAlcohol: "≈ {n} мл чистого спирту",
   noDrinksYet: "Поки без напоїв — перша чарка за тобою",
+  noDrinksShort: "Ще без напоїв",
   back: "Назад",
   justLogged: "Записано",
   doneTitle: "Записано!",

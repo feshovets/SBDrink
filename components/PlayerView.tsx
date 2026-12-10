@@ -308,26 +308,14 @@ export function PlayerView({
         <ProfileCard
           name={me.player.name}
           avatarUrl={me.player.avatar_url}
-          rankText={me.rank > 0 ? t("rank", { r: me.rank, n: me.total }) : t("noDrinksYet")}
+          rankText={me.rank > 0 ? t("rank", { r: me.rank, n: me.total }) : t("noDrinksShort")}
           units={me.units}
           onSaveName={saveName}
           onPickPhoto={changePhoto}
           onRemovePhoto={removePhoto}
+          statsOpen={view === "chart"}
+          onToggleStats={() => setView((v) => (v === "chart" ? "drinks" : "chart"))}
         />
-
-        <div className="grid grid-cols-2 gap-1 rounded-[10px] bg-black/30 p-1" role="tablist">
-          {(["drinks", "chart"] as const).map((v) => (
-            <button
-              key={v}
-              role="tab"
-              aria-selected={view === v}
-              onClick={() => setView(v)}
-              className={`min-h-10 rounded-lg text-sm font-bold ${view === v ? "bg-white/15 text-white" : "text-white/55"}`}
-            >
-              {v === "drinks" ? t("tabPanel") : t("tabChart")}
-            </button>
-          ))}
-        </div>
 
         {view === "chart" && <Breakdown drinks={me.drinks} kinds={byId} />}
 

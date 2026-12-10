@@ -15,6 +15,8 @@ export function ProfileCard({
   onSaveName,
   onPickPhoto,
   onRemovePhoto,
+  statsOpen,
+  onToggleStats,
 }: {
   name: string;
   avatarUrl: string | null;
@@ -23,6 +25,8 @@ export function ProfileCard({
   onSaveName: (name: string) => Promise<boolean>;
   onPickPhoto: (file: File) => Promise<void>;
   onRemovePhoto: () => Promise<void>;
+  statsOpen: boolean;
+  onToggleStats: () => void;
 }) {
   const t = useT();
   const [editing, setEditing] = useState(false);
@@ -55,30 +59,52 @@ export function ProfileCard({
 
   return (
     <div className="px-1 pb-1 pt-0.5">
+      {/* Hierarchy: the score is the hero, the name comes second, rank is quiet; edit lives on the avatar. */}
       <div className="flex items-center gap-3">
-        <Avatar name={name} url={avatarUrl} size={48} />
+        <button
+          onClick={() => (editing ? setEditing(false) : startEdit())}
+          aria-label={t("editProfile")}
+          aria-expanded={editing}
+          className="relative shrink-0 rounded-full"
+        >
+          <Avatar name={name} url={avatarUrl} size={52} />
+          <span
+            className={`absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#1c0f09] ${
+              editing ? "bg-[#ffd34d]" : "bg-[#f4ece6]"
+            } text-[#180c07]`}
+          >
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+            </svg>
+          </span>
+        </button>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1">
-            <p className="truncate text-lg font-extrabold leading-tight">{name}</p>
-            <button
-              aria-label={t("editProfile")}
-              aria-expanded={editing}
-              onClick={() => (editing ? setEditing(false) : startEdit())}
-              className="-my-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/55 active:text-white"
-            >
-              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
-              </svg>
-            </button>
-          </div>
-          <p className="text-sm text-white/65">{rankText}</p>
+          <p className="truncate text-xl font-extrabold leading-tight">{name}</p>
+          <p className="mt-0.5 truncate text-[13px] leading-snug text-white/60">{rankText}</p>
         </div>
         <div className="text-right">
-          <motion.p key={units} initial={{ scale: 1.25 }} animate={{ scale: 1 }} className="score text-3xl">
+          <motion.p key={units} initial={{ scale: 1.25 }} animate={{ scale: 1 }} className="score text-4xl">
             {fmtUnits(units)}
           </motion.p>
-          <p className="text-xs text-white/60">{unitWord(units)}</p>
+          <p className="mt-0.5 text-xs leading-none text-white/60">{unitWord(units)}</p>
         </div>
+        {/* Stats: toggles between the drinks and the chart. Same height as the avatar. */}
+        <button
+          onClick={onToggleStats}
+          aria-pressed={statsOpen}
+          aria-label={statsOpen ? t("tabPanel") : t("tabChart")}
+          className={`flex h-[52px] w-12 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+            statsOpen
+              ? "border-transparent bg-[#f4ece6] text-[#180c07]"
+              : "border-white/15 bg-white/10 text-[#f4ece6] active:bg-white/20"
+          }`}
+        >
+          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" aria-hidden>
+            <rect x="3.5" y="12" width="4.5" height="8" rx="1.5" />
+            <rect x="9.75" y="4" width="4.5" height="16" rx="1.5" />
+            <rect x="16" y="9" width="4.5" height="11" rx="1.5" />
+          </svg>
+        </button>
       </div>
 
       {editing && (
