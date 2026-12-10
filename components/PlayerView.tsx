@@ -3,13 +3,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { fireConfetti } from "@/lib/confetti";
-import { fmtUnits, kindTileStyle, round2, unitWord, unitsFor, type KindDef, type Measure } from "@/lib/kinds";
+import { fmtUnits, kindTileStyle, unitWord, unitsFor, type KindDef, type Measure } from "@/lib/kinds";
+import type { MiniDrink } from "@/lib/breakdown";
+import { computeRows } from "@/lib/stats";
+import { DEMO_ME_ID, DEMO_PLAYERS, mockAddMyDrink, mockRemoveMyLatest, useMockData } from "@/lib/mockStore";
+import { setDemoProfile, useDemoProfile } from "@/lib/demoProfile";
 import { useKinds } from "@/lib/useKinds";
 import { squareJpeg } from "@/lib/image";
 import { hasSupabase } from "@/lib/supabase";
 import { TIPS, useT } from "@/lib/i18n";
 import { TOKEN_KEY } from "@/lib/token";
-import { Avatar } from "./Avatar";
+import { ProfileCard } from "./ProfileCard";
 import { SiteHeader } from "./SiteHeader";
 import { DrinkIcon } from "./DrinkIcon";
 
@@ -17,19 +21,18 @@ type Me = {
   player: { name: string; avatar_url: string | null };
   units: number;
   alcohol: number;
-  rank: number;
+  rank: number; // 0 = hasn't drunk yet
   total: number;
+  drinks: MiniDrink[];
 };
 
-function demoMe(units: number, name: string): Me {
-  return {
-    player: { name, avatar_url: null },
-    units: round2(units),
-    alcohol: Math.floor(units / 2),
-    rank: Math.max(1, 10 - Math.floor(units / 1.5)),
-    total: 10,
-  };
-}
+const blobToDataUrl = (blob: Blob) =>
+  new Promise<string>((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result));
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(blob);
+  });
 
 // Logging is a three-step flow so nobody double-logs by accident:
 //   pick a drink -> pick a serving size -> confirmation with a big "undo".
@@ -40,11 +43,7 @@ const LOCK_MS = 15_000; // the same drink can't be logged again right away
 const ARM_MS = 450; // buttons on a new screen ignore taps for a moment, so a double tap can't slip through
 
 // Survives the sheet being closed and reopened (the component remounts each time).
-const memory: { locks: Record<string, number>; last: Last | null; demoUnits: number } = {
-  locks: {},
-  last: null,
-  demoUnits: 0,
-};
+const memory: { locks: Record<string, number>; last: Last | null } = { locks: {}, last: null };
 
 // Identify via a secret link token (/p/[token]) or Telegram initData (/me).
 export function PlayerView({
@@ -61,9 +60,11 @@ export function PlayerView({
   onDone?: () => void;
 }) {
   const t = useT();
-  const { kinds } = useKinds();
+  const { kinds, byId } = useKinds();
   const demo = !hasSupabase;
-  const [me, setMe] = useState<Me | null>(demo ? demoMe(memory.demoUnits, demoName) : null);
+  const mock = useMockData(demo);
+  const profile = useDemoProfile();
+  const [liveMe, setLiveMe] = useState<Me | null>(null);
   const [invalid, setInvalid] = useState(false);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -76,6 +77,26 @@ export function PlayerView({
   // A fixed first tip on the server-rendered page; random inside the (client-only) sheet.
   const [tip, setTip] = useState(() => (embedded ? Math.floor(Math.random() * TIPS.length) : 0));
   const inflight = useRef(false);
+
+  // Demo: everything comes from the shared mock data, so the cabinet and the board always agree.
+  const demoMe = useMemo<Me | null>(() => {
+    if (!demo) return null;
+    const rows = computeRows(DEMO_PLAYERS, mock.drinks, mock.clock, byId);
+    const drinkers = rows.filter((r) => r.units > 0);
+    const mine = rows.find((r) => r.player.id === DEMO_ME_ID);
+    const units = mine?.units ?? 0;
+    return {
+      player: { name: profile?.name ?? demoName, avatar_url: profile?.avatar ?? null },
+      units,
+      alcohol: mine?.alcohol ?? 0,
+      rank: units > 0 ? drinkers.findIndex((r) => r.units === units) + 1 : 0,
+      total: Math.max(drinkers.length, 1),
+      drinks: mock.drinks
+        .filter((d) => d.player_id === DEMO_ME_ID)
+        .map((d) => ({ kind: d.kind, ml: d.ml, created_at: d.created_at })),
+    };
+  }, [demo, mock, byId, profile, demoName]);
+  const me = demo ? demoMe : liveMe;
 
   const authHeaders = useMemo<Record<string, string>>(
     () => {
@@ -95,7 +116,7 @@ export function PlayerView({
   }, [token, authHeaders, demo]);
 
   const load = useCallback(
-    () => fetchMe().then((d) => (d ? setMe(d) : setInvalid(true))),
+    () => fetchMe().then((d) => (d ? setLiveMe(d) : setInvalid(true))),
     [fetchMe],
   );
 
@@ -104,7 +125,7 @@ export function PlayerView({
     let alive = true;
     fetchMe().then((d) => {
       if (!alive) return;
-      if (d) setMe(d);
+      if (d) setLiveMe(d);
       else setInvalid(true);
     });
     return () => {
@@ -166,11 +187,7 @@ export function PlayerView({
       setMsg("");
       setStep("done");
       arm();
-      if (demo) {
-        memory.demoUnits = round2(memory.demoUnits + units);
-        setMe(demoMe(memory.demoUnits, demoName));
-        window.dispatchEvent(new CustomEvent("sbd:mock-drink", { detail: { kind: k.kind, ml: m.ml } }));
-      }
+      if (demo) mockAddMyDrink(k.kind, m.ml);
       navigator.vibrate?.(40);
       fireConfetti({
         particleCount: 45,
@@ -195,9 +212,7 @@ export function PlayerView({
     setBusy(true);
     try {
       if (demo) {
-        memory.demoUnits = Math.max(0, round2(memory.demoUnits - (last?.units ?? 0)));
-        setMe(demoMe(memory.demoUnits, demoName));
-        window.dispatchEvent(new CustomEvent("sbd:mock-undo"));
+        mockRemoveMyLatest();
       } else {
         await fetch("/api/log", {
           method: "DELETE",
@@ -234,15 +249,45 @@ export function PlayerView({
     }
   }
 
-  async function onPhoto(file: File | undefined) {
-    if (!file || demo) return;
+  async function saveName(name: string): Promise<boolean> {
+    if (demo) {
+      setDemoProfile({ name });
+      return true;
+    }
+    const r = await fetch("/api/me", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...authHeaders },
+      body: JSON.stringify({ token, name }),
+    });
+    if (r.ok) await load();
+    return r.ok;
+  }
+
+  async function changePhoto(file: File) {
+    if (demo) {
+      setDemoProfile({ avatar: await blobToDataUrl(await squareJpeg(file, 256)) });
+      return;
+    }
     const blob = await squareJpeg(file);
     const fd = new FormData();
     if (token) fd.set("token", token);
     fd.set("file", new File([blob], "a.jpg", { type: "image/jpeg" }));
     const r = await fetch("/api/avatar", { method: "POST", headers: authHeaders, body: fd });
-    setMsg(r.ok ? t("photoOk") : t((await r.json()).error ?? "genericErr"));
-    load();
+    setMsg(r.ok ? t("photoOk") : t((await r.json().catch(() => ({}))).error ?? "genericErr"));
+    await load();
+  }
+
+  async function removePhoto() {
+    if (demo) {
+      setDemoProfile({ avatar: null });
+      return;
+    }
+    await fetch("/api/me", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...authHeaders },
+      body: JSON.stringify({ token, removeAvatar: true }),
+    });
+    await load();
   }
 
   useEffect(() => {
@@ -281,19 +326,17 @@ export function PlayerView({
           </>
         )}
 
-        <div className="panel flex items-center gap-4 p-4">
-          <Avatar name={me.player.name} url={me.player.avatar_url} size={64} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-2xl font-extrabold leading-tight">{me.player.name}</p>
-            <p className="text-sm text-white/65">{t("rank", { r: me.rank, n: me.total })}</p>
-          </div>
-          <div className="text-right">
-            <motion.p key={me.units} initial={{ scale: 1.3 }} animate={{ scale: 1 }} className="score text-4xl">
-              {fmtUnits(me.units)}
-            </motion.p>
-            <p className="text-xs text-white/60">{unitWord(me.units)}</p>
-          </div>
-        </div>
+        <ProfileCard
+          name={me.player.name}
+          avatarUrl={me.player.avatar_url}
+          rankText={me.rank > 0 ? t("rank", { r: me.rank, n: me.total }) : t("noDrinksYet")}
+          units={me.units}
+          drinks={me.drinks}
+          kinds={byId}
+          onSaveName={saveName}
+          onPickPhoto={changePhoto}
+          onRemovePhoto={removePhoto}
+        />
 
         {step !== "measure" && (
           <p key={tip} className="tip px-1">
@@ -432,10 +475,6 @@ export function PlayerView({
             <button onClick={undo} disabled={busy} className="btn-game min-h-12 p-3 disabled:opacity-60">
               {t("undo")}
             </button>
-            <label className="btn-game flex min-h-12 cursor-pointer items-center justify-center p-3 text-center">
-              {t("photo")}
-              <input type="file" accept="image/*" className="sr-only" onChange={(e) => onPhoto(e.target.files?.[0])} />
-            </label>
           </div>
         )}
       </div>

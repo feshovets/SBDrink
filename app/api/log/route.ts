@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolvePlayer } from "@/lib/auth";
 import { loadKinds } from "@/lib/serverKinds";
-import { defaultMl, round2 } from "@/lib/kinds";
+import { defaultMl } from "@/lib/kinds";
 import { computeRows, type Drink, type Player } from "@/lib/stats";
 
 const COOLDOWN_MS = 20_000;
@@ -15,16 +15,20 @@ export async function GET(req: Request) {
   ]);
   const kinds = await loadKinds(ctx.sb);
   const rows = computeRows((players ?? []) as Player[], (drinks ?? []).map((d) => ({ ...d, ml: d.volume_ml })) as Drink[], Date.now(), kinds);
-  const idx = rows.findIndex((r) => r.player.id === ctx.player.id);
-  const mine = rows[idx];
-  const above = idx > 0 ? rows[idx - 1] : null;
+  const mine = rows.find((r) => r.player.id === ctx.player.id);
+  // Rank among the people who actually drank (ties share a rank); 0 = hasn't drunk yet.
+  const drinkers = rows.filter((r) => r.units > 0);
+  const units = mine?.units ?? 0;
   return NextResponse.json({
     player: ctx.player,
-    units: mine?.units ?? 0,
+    units,
     alcohol: mine?.alcohol ?? 0,
-    rank: idx + 1,
-    total: rows.length,
-    chase: above ? { name: above.player.name, gap: round2(above.units - (mine?.units ?? 0) + 0.25) } : null,
+    rank: units > 0 ? drinkers.findIndex((r) => r.units === units) + 1 : 0,
+    total: Math.max(drinkers.length, 1),
+    // Their own history, for the profile breakdown.
+    drinks: (drinks ?? [])
+      .filter((d) => d.player_id === ctx.player.id)
+      .map((d) => ({ kind: d.kind, ml: d.volume_ml, created_at: d.created_at })),
   });
 }
 
