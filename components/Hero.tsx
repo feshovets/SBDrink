@@ -63,7 +63,7 @@ function GlassI() {
 
 export function Hero() {
   return (
-    <h1 className="title-xmas relative mt-8 text-[clamp(2.6rem,15vw,3.6rem)] sm:text-8xl md:mt-12 lg:text-[8.5rem]">
+    <h1 className="title-xmas relative mt-5 text-[clamp(2.1rem,11.5vw,2.8rem)] sm:text-6xl md:mt-8 lg:text-7xl">
       <span className="block">
         Drink u
         <span className="relative inline-block">

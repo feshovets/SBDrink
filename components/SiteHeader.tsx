@@ -15,10 +15,12 @@ export function SiteHeader() {
         <Link href="/" aria-label="Scoutbytes" className="flex min-h-11 items-center">
           <Brand />
         </Link>
-        <span className="live-tag">
-          <i className={`dot ${demo ? "dot-demo" : ""}`} />
-          {demo ? t("demoTag") : t("live")}
-        </span>
+        {!demo && (
+          <span className="live-tag">
+            <i className="dot" />
+            {t("live")}
+          </span>
+        )}
       </div>
       <NavMenu />
     </div>

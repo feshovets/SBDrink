@@ -11,6 +11,7 @@ import { kindTint } from "@/lib/kinds";
 import { Avatar } from "./Avatar";
 import { Hero } from "./Hero";
 import { SiteHeader } from "./SiteHeader";
+import { FallenTree } from "./FallenTree";
 import { TopKinds } from "./TopKinds";
 import { DrinkIcon } from "./DrinkIcon";
 
@@ -56,12 +57,14 @@ export function Leaderboard() {
     <>
       <div className="lights-strip" />
       <main className="mx-auto flex min-h-screen w-full max-w-[1200px] flex-col gap-6 px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-4 md:gap-8 md:px-10 md:pt-6">
-        <SiteHeader />
-
-        <Hero />
+        <div className="relative">
+          <FallenTree className="pointer-events-none absolute right-0 top-12 w-[64%] max-w-[470px] opacity-25 md:right-0 md:top-0 md:w-[82%] md:opacity-40" />
+          <SiteHeader />
+          <Hero />
+        </div>
 
         <section className="panel grid grid-cols-3 divide-x divide-white/10 py-4 md:py-6">
-          <Stat label={t("stat.drinks")} value={String(totals.drinks)} accent />
+          <Stat label={t("stat.drinks")} value={String(totals.drinks)} />
           <Stat label={t("stat.litres")} value={totals.litres.toFixed(1)} />
           <Stat label={t("stat.pure")} value={Math.round(totals.pureMl).toString()} />
         </section>
@@ -74,54 +77,59 @@ export function Leaderboard() {
             {!ready && <p className="text-white/60">{t("syncing")}</p>}
             {ready && rows.length === 0 && <p className="text-white/60">{t("empty")}</p>}
             <ul className="flex flex-col gap-2.5 md:gap-3">
-              {rows.map((r, i) => (
-                <Fragment key={r.player.id}>
-                  {i === 3 && (
-                    <li className="divider py-1">
-                      <span>{t("divider")}</span>
-                    </li>
-                  )}
-                  <motion.li
-                    layout
-                    transition={{ type: "spring", stiffness: 350, damping: 35 }}
-                    className={`row-card flex items-center gap-3 p-3 md:gap-5 md:p-4 ${
-                      ranks[i] === 1 && r.points > 0 ? "panel-gold !bg-[#2e1608]" : ""
-                    }`}
-                  >
-                    <span
-                      className={`rank-num w-8 shrink-0 text-center md:w-14 ${
-                        r.points > 0 && ranks[i] <= 3 ? `rank-${ranks[i]} text-4xl md:text-6xl` : "text-2xl text-white/60 md:text-4xl"
+              {rows.map((r, i) => {
+                const leader = ranks[i] === 1 && r.points > 0;
+                const medal = r.points > 0 && ranks[i] <= 3;
+                return (
+                  <Fragment key={r.player.id}>
+                    {i === 3 && (
+                      <li className="divider py-1">
+                        <span>{t("divider")}</span>
+                      </li>
+                    )}
+                    <motion.li
+                      layout
+                      transition={{ type: "spring", stiffness: 350, damping: 35 }}
+                      className={`row-card flex items-center gap-3 p-3 md:gap-4 md:p-4 ${
+                        leader ? "panel-gold !bg-[#2a1a0c]" : ""
                       }`}
                     >
-                      {r.points > 0 ? ranks[i] : "–"}
-                    </span>
-                    <Avatar name={r.player.name} url={r.player.avatar_url} size={i < 3 ? 52 : 42} />
-                    <div className="min-w-0 flex-1">
-                      <p className={`truncate font-bold ${i < 3 ? "text-xl md:text-2xl" : "text-base md:text-xl"}`}>
-                        {r.player.name}
-                      </p>
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {r.badges.map((b) => (
-                          <span key={b} className="badge">
-                            {t(`badge.${b}`)}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <motion.p
-                        key={r.points}
-                        initial={{ scale: 1.25 }}
-                        animate={{ scale: 1 }}
-                        className={`score ${i < 3 ? "text-4xl md:text-5xl" : "text-3xl md:text-4xl"}`}
+                      <span
+                        className={`rank-num w-7 shrink-0 text-center text-xl md:w-9 md:text-2xl ${
+                          medal ? `rank-${ranks[i]}` : "text-white/50"
+                        }`}
                       >
-                        {r.points}
-                      </motion.p>
-                      <p className="text-[11px] font-medium text-white/55">{t("drinksN", { n: r.alcohol })}</p>
-                    </div>
-                  </motion.li>
-                </Fragment>
-              ))}
+                        {r.points > 0 ? ranks[i] : "–"}
+                      </span>
+                      <Avatar name={r.player.name} url={r.player.avatar_url} size={i < 3 ? 48 : 40} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-base font-semibold md:text-lg">{r.player.name}</p>
+                        <p className="mt-0.5 text-[13px] text-white/60">{t("drinksN", { n: r.alcohol })}</p>
+                        {r.badges.length > 0 && (
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {r.badges.map((b) => (
+                              <span key={b} className={`badge ${b === "top" ? "badge-gold" : ""}`}>
+                                {t(`badge.${b}`)}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <motion.p
+                          key={r.points}
+                          initial={{ scale: 1.2 }}
+                          animate={{ scale: 1 }}
+                          className={`score origin-right text-2xl md:text-3xl ${leader ? "score-gold" : ""}`}
+                        >
+                          {r.points}
+                        </motion.p>
+                        <p className="mt-1 text-[11px] font-medium text-white/55">{t("pts")}</p>
+                      </div>
+                    </motion.li>
+                  </Fragment>
+                );
+              })}
             </ul>
           </section>
 
@@ -143,7 +151,8 @@ export function Leaderboard() {
                     >
                       <span style={{ color: kindTint(k.color) }}><DrinkIcon name={k.icon} className="h-6 w-6" /></span>
                       <span className="min-w-0 flex-1 truncate">
-                        <b className="font-semibold">{names.get(d.player_id) ?? "?"}</b> · {k.label}
+                        <b className="font-semibold">{names.get(d.player_id) ?? "?"}</b>
+                        <span className="text-white/65"> · {k.label}</span>
                       </span>
                       <span className="shrink-0 text-xs text-white/60">{ago(d.created_at)}</span>
                     </motion.li>
@@ -158,15 +167,15 @@ export function Leaderboard() {
   );
 }
 
-function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 px-3 md:px-6">
-      <p className="truncate text-xs font-semibold text-white/60 md:text-sm">{label}</p>
+      <p className="truncate text-[13px] font-medium text-white/60">{label}</p>
       <motion.p
         key={value}
-        initial={{ scale: 1.12 }}
+        initial={{ scale: 1.1 }}
         animate={{ scale: 1 }}
-        className={`mt-2 origin-left text-2xl leading-none min-[400px]:text-3xl sm:text-4xl md:text-5xl ${accent ? "score" : "num text-white"}`}
+        className="num mt-2 origin-left text-2xl min-[400px]:text-3xl md:text-4xl"
       >
         {value}
       </motion.p>

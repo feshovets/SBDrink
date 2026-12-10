@@ -1,4 +1,14 @@
 /* eslint-disable @next/next/no-img-element */
+
+// Muted, Christmas-leaning tones (cream text >= 4.5:1 on each) instead of one loud orange for everyone.
+const TONES = ["#8f2f35", "#2f6b4f", "#7a5c20", "#3f4a78", "#6b3f5a", "#2f6a73"];
+
+function toneFor(name: string) {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + (ch.codePointAt(0) ?? 0)) >>> 0;
+  return TONES[h % TONES.length];
+}
+
 export function Avatar({
   name,
   url,
@@ -8,14 +18,21 @@ export function Avatar({
   url: string | null;
   size?: number;
 }) {
-  const style = { width: size, height: size, fontSize: size * 0.4 };
+  const box = { width: size, height: size };
   if (url) {
-    return <img src={url} alt={name} style={style} className="shrink-0 rounded-full border-[3px] border-white object-cover shadow-[0_3px_0_rgba(0,0,0,0.55)]" />;
+    return (
+      <img
+        src={url}
+        alt={name}
+        style={box}
+        className="shrink-0 rounded-full border-2 border-white/25 object-cover"
+      />
+    );
   }
   return (
     <div
-      style={style}
-      className="flex shrink-0 items-center justify-center rounded-full border-[3px] border-white bg-sb-orange font-display font-black italic text-sb-black shadow-[0_3px_0_rgba(0,0,0,0.55)]"
+      style={{ ...box, fontSize: size * 0.42, background: toneFor(name) }}
+      className="flex shrink-0 items-center justify-center rounded-full border-2 border-white/25 font-bold text-[#f4ece6]"
     >
       {name.slice(0, 1).toUpperCase()}
     </div>

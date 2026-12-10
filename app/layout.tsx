@@ -1,23 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Exo_2, Manrope, Onest } from "next/font/google";
+import { Exo_2, Manrope } from "next/font/google";
 import "./globals.css";
 import { Snow } from "@/components/Snow";
 import { Providers } from "@/components/Providers";
 import { TelegramScript } from "@/components/TelegramScript";
 
-const text = Onest({
+// Text, numbers and the wordmark: one family, variable weight (closest match to the logo type).
+const text = Manrope({
   variable: "--font-onest",
   subsets: ["latin", "cyrillic"],
 });
 
-// Wordmark face (closest match to the Scoutbytes logo type).
-const brand = Manrope({
-  variable: "--font-brand",
-  subsets: ["latin", "cyrillic"],
-  weight: ["700"],
-});
-
-// Display face: only for the logo and big numbers.
+// Display face: only for the hero logo.
 const display = Exo_2({
   variable: "--font-exo",
   subsets: ["latin", "cyrillic"],
@@ -37,7 +31,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="uk" className={`${text.variable} ${display.variable} ${brand.variable} h-full antialiased`}>
+    <html lang="uk" className={`${text.variable} ${display.variable} h-full antialiased`}>
       <body className="game-bg flex min-h-full flex-col">
         <Providers>
           <Snow />

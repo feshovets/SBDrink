@@ -196,7 +196,7 @@ export function PlayerView({
               key={me.points}
               initial={{ scale: 1.3 }}
               animate={{ scale: 1 }}
-              className="score text-5xl"
+              className="score text-4xl"
             >
               {me.points}
             </motion.p>
