@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo } from "react";
+import { Fragment, useMemo, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useBoard } from "@/lib/useBoard";
 import { useKinds } from "@/lib/useKinds";
@@ -19,7 +19,30 @@ const measureOf = (k: KindDef, ml?: number | null) =>
   k.measures.length > 1 ? k.measures.find((m) => m.ml === ml)?.label : undefined;
 
 
+const TIERS = {
+  base: { card: "", rank: "", avatar: undefined, name: "", score: "" },
+  hero: { card: "lg:col-span-2 lg:min-h-[140px] lg:gap-6 lg:p-6", rank: "lg:text-4xl lg:w-12", avatar: 72, name: "lg:text-4xl min-[1920px]:text-5xl", score: "lg:text-7xl min-[1920px]:text-8xl" },
+  medium: { card: "lg:min-h-[110px] lg:p-5", rank: "lg:text-3xl", avatar: 56, name: "lg:text-2xl min-[1920px]:text-3xl", score: "lg:text-5xl min-[1920px]:text-6xl" },
+  mediumWide: { card: "lg:col-span-2 lg:min-h-[110px] lg:p-5", rank: "lg:text-3xl", avatar: 56, name: "lg:text-2xl min-[1920px]:text-3xl", score: "lg:text-5xl min-[1920px]:text-6xl" },
+  row: { card: "lg:col-span-2 lg:min-h-16 lg:py-2.5", rank: "lg:text-2xl", avatar: 40, name: "lg:text-xl min-[1920px]:text-2xl", score: "lg:text-3xl min-[1920px]:text-4xl" },
+} as const;
+
+// >= 1024px: the desktop "live board" layout (hero for #1, medium cards for #2-3, compact rows below).
+const LG = "(min-width: 1024px)";
+function useLg() {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(LG);
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(LG).matches,
+    () => false,
+  );
+}
+
 export function Leaderboard() {
+  const lg = useLg();
   const { kinds, byId } = useKinds();
   const { players, drinks, ready, now } = useBoard(kinds);
   const t = useT();
@@ -44,10 +67,10 @@ export function Leaderboard() {
   return (
     <>
       <Lights />
-      <main className="mx-auto flex min-h-screen w-full max-w-[1200px] flex-col gap-6 px-4 pb-32 pt-4 md:gap-8 md:px-10 md:pt-6">
+      <main className="mx-auto flex min-h-screen w-full max-w-[1200px] flex-col gap-6 px-4 pb-32 pt-4 md:gap-8 md:px-10 md:pt-6 lg:max-w-[1360px] lg:gap-8 lg:px-12 lg:pb-24 min-[1920px]:max-w-[1680px] min-[1920px]:px-16">
         <SiteHeader />
 
-        <section className="panel grid grid-cols-3 divide-x divide-white/10 py-4 md:py-6">
+        <section className="panel grid grid-cols-3 divide-x divide-white/10 py-4 md:py-6 lg:flex lg:gap-14 lg:divide-x-0 lg:rounded-none! lg:border-0! lg:border-y-2! lg:border-white/10! lg:bg-none! lg:bg-transparent! lg:py-5 lg:shadow-none!">
           <Stat label={t("stat.drinks")} value={String(totals.drinks)} />
           <Stat label={t("stat.litres")} value={totals.litres.toFixed(1)} />
           <Stat label={t("stat.units")} value={fmtUnits(totals.units)} />
@@ -55,10 +78,10 @@ export function Leaderboard() {
 
         <TopKinds kinds={kinds} counts={totals.byKind} />
 
-        <div className="grid flex-1 grid-cols-1 gap-8 lg:grid-cols-[1fr_320px] lg:gap-10">
+        <div className="grid flex-1 grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-x-12 min-[1920px]:grid-cols-[minmax(0,1fr)_440px] min-[1920px]:gap-x-16">
           <section className="min-w-0">
             <div className="mb-3 flex items-center gap-2.5">
-              <h2 className="section-title">{t("board")}</h2>
+              <h2 className="section-title lg:text-xl min-[1920px]:text-2xl">{t("board")}</h2>
               <span
                 aria-label={`${t("stat.people")}: ${drinkers.length} / ${players.length}`}
                 className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[13px] font-semibold text-white/75"
@@ -75,35 +98,37 @@ export function Leaderboard() {
             {ready && players.length > 0 && drinkers.length === 0 && (
               <p className="rounded-[10px] bg-white/5 px-4 py-3 text-white/70">{t("noDrinkersYet")}</p>
             )}
-            <ul className="flex flex-col gap-2.5 md:gap-3">
+            <ul className="flex flex-col gap-2.5 md:gap-3 lg:grid lg:grid-cols-2 lg:gap-4">
               {drinkers.map((r, i) => {
                 const leader = ranks[i] === 1;
                 const medal = ranks[i] <= 3;
                 const badge = r.badge;
+                // Desktop hierarchy: #1 is the hero, #2-3 sit side by side, everyone else is a compact row.
+                const tier = !lg ? TIERS.base : i === 0 ? TIERS.hero : i < 3 ? (drinkers.length === 2 && i === 1 ? TIERS.mediumWide : TIERS.medium) : TIERS.row;
                 return (
                   <Fragment key={r.player.id}>
                     {i === 3 && (
-                      <li className="divider py-1">
+                      <li className="divider py-1 lg:col-span-2">
                         <span>{t("divider")}</span>
                       </li>
                     )}
                     <motion.li
                       layout
                       transition={{ type: "spring", stiffness: 350, damping: 35 }}
-                      className={`row-card flex items-center gap-3 p-3 md:gap-4 md:p-4 ${
+                      className={`row-card flex items-center gap-3 p-3 md:gap-4 md:p-4 ${tier.card} ${
                         leader ? "row-leader" : ""
                       }`}
                     >
                       <span
-                        className={`rank-num w-7 shrink-0 text-center text-xl md:w-9 md:text-2xl ${
-                          medal ? `rank-${ranks[i]}` : "text-white/50"
+                        className={`rank-num w-7 shrink-0 text-center text-xl md:w-9 md:text-2xl ${tier.rank} ${
+                          medal ? `rank-${ranks[i]}` : "text-white/50 lg:text-white/70"
                         }`}
                       >
                         {ranks[i]}
                       </span>
-                      <Avatar name={r.player.name} url={r.player.avatar_url} size={i < 3 ? 48 : 40} />
+                      <Avatar name={r.player.name} url={r.player.avatar_url} size={tier.avatar ?? (i < 3 ? 48 : 40)} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-base font-semibold md:text-lg">{r.player.name}</p>
+                        <p className={`truncate text-base font-semibold md:text-lg ${tier.name}`}>{r.player.name}</p>
                         {badge && (
                           <div className="mt-1.5">
                             <span className={`badge ${leader ? "badge-gold" : ""}`}>{badge}</span>
@@ -115,11 +140,11 @@ export function Leaderboard() {
                           key={r.units}
                           initial={{ scale: 1.2 }}
                           animate={{ scale: 1 }}
-                          className={`score origin-right text-2xl md:text-3xl ${leader ? "score-gold" : ""}`}
+                          className={`score origin-right text-2xl md:text-3xl ${tier.score} ${leader ? "score-gold" : ""}`}
                         >
                           {fmtUnits(r.units)}
                         </motion.p>
-                        <p className="mt-1 text-[11px] font-medium text-white/55">{unitWord(r.units)}</p>
+                        <p className="mt-1 text-[11px] font-medium text-white/55 lg:text-xs lg:text-white/70">{unitWord(r.units)}</p>
                       </div>
                     </motion.li>
                   </Fragment>
@@ -128,16 +153,16 @@ export function Leaderboard() {
             </ul>
 
             {sober.length > 0 && (
-              <div className="mt-6">
+              <div className="mt-6 lg:mt-10">
                 <div className="mb-3 flex items-center gap-2.5">
-                  <h2 className="section-title">{t("soberTeam")}</h2>
+                  <h2 className="section-title lg:text-xl">{t("soberTeam")}</h2>
                   <span className="rounded-full bg-white/10 px-2 py-0.5 text-[13px] font-semibold text-white/75">
                     {sober.length}
                   </span>
                 </div>
                 <ul className="flex flex-wrap gap-1.5">
                   {sober.map((r) => (
-                    <li key={r.player.id} className="chip flex items-center gap-2 py-1 pl-1 pr-3 text-[13px] font-medium text-white/80">
+                    <li key={r.player.id} className="chip flex items-center gap-2 py-1 pl-1 pr-3 text-[13px] font-medium text-white/80 lg:text-sm">
                       <Avatar name={r.player.name} url={r.player.avatar_url} size={24} />
                       {r.player.name}
                     </li>
@@ -147,8 +172,8 @@ export function Leaderboard() {
             )}
           </section>
 
-          <aside className="min-w-0">
-            <h2 className="section-title mb-3">{t("feed")}</h2>
+          <aside className="min-w-0 lg:sticky lg:top-6">
+            <h2 className="section-title mb-3 lg:text-xl min-[1920px]:text-2xl">{t("feed")}</h2>
             <ul className="flex flex-col gap-2">
               <AnimatePresence initial={false}>
                 {drinks.slice(0, 6).map((d) => {
@@ -161,14 +186,14 @@ export function Leaderboard() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0 }}
                       layout
-                      className="panel flex items-center gap-2 px-3 py-2.5 text-sm font-medium"
+                      className="panel flex items-center gap-2 px-3 py-2.5 text-sm font-medium lg:rounded-none! lg:border-0! lg:border-b! lg:border-white/10! lg:bg-none! lg:bg-transparent! lg:px-1 lg:py-3 lg:text-base lg:shadow-none! min-[1920px]:text-lg"
                     >
                       <span style={{ color: kindTint(k.color) }}><DrinkIcon name={k.icon} className="h-6 w-6" /></span>
                       <span className="min-w-0 flex-1 truncate">
                         <b className="font-semibold">{names.get(d.player_id) ?? "?"}</b>
                         <span className="text-white/65"> · {k.label}{measureOf(k, d.ml) ? ` · ${measureOf(k, d.ml)}` : ""}</span>
                       </span>
-                      <span className="shrink-0 text-xs text-white/60">{ago(d.created_at)}</span>
+                      <span className="shrink-0 text-xs text-white/60 lg:text-sm lg:text-white/70">{ago(d.created_at)}</span>
                     </motion.li>
                   );
                 })}
@@ -184,13 +209,13 @@ export function Leaderboard() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 px-3 md:px-6">
-      <p className="truncate text-[13px] font-medium text-white/60">{label}</p>
+    <div className="min-w-0 px-3 md:px-6 lg:px-0">
+      <p className="truncate text-[13px] font-medium text-white/60 lg:text-sm lg:text-white/70">{label}</p>
       <motion.p
         key={value}
         initial={{ scale: 1.1 }}
         animate={{ scale: 1 }}
-        className="num mt-2 origin-left whitespace-nowrap text-2xl min-[400px]:text-3xl md:text-4xl"
+        className="num mt-2 origin-left whitespace-nowrap text-2xl min-[400px]:text-3xl md:text-4xl lg:text-5xl min-[1920px]:text-6xl"
       >
         {value}
       </motion.p>

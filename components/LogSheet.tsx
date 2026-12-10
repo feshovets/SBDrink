@@ -120,22 +120,25 @@ export function LogSheet() {
 
   return (
     <>
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-[#120804] via-[#120804]/85 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-8">
+      {/* Phones: pinned to the bottom. Desktop: on the header line, top right, scrolling away with the page. */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-[#120804] via-[#120804]/85 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-8 md:absolute md:bottom-auto md:top-[46px] md:bg-none md:p-0">
+        <div className="mx-auto md:flex md:w-full md:max-w-[1200px] md:justify-end md:px-10 lg:max-w-[1360px] lg:px-12 min-[1920px]:max-w-[1680px] min-[1920px]:px-16">
         <button
           ref={btnRef}
           onClick={() => {
             resetPortion(); // M by default every time the drawer opens
             setOpen(true);
           }}
-          className="pointer-events-auto mx-auto flex h-14 w-full max-w-md items-center justify-center gap-3 rounded-full bg-[#f4ece6] text-base font-bold text-[#180c07] shadow-[0_10px_28px_rgba(0,0,0,0.5)] transition-transform active:scale-[0.97]"
+          className="pointer-events-auto mx-auto flex h-14 w-full max-w-md items-center justify-center gap-3 rounded-full bg-[#f4ece6] text-base font-bold text-[#180c07] shadow-[0_10px_28px_rgba(0,0,0,0.5)] transition-transform active:scale-[0.97] md:mx-0 md:h-11 md:w-auto md:max-w-none md:gap-2.5 md:pl-1.5 md:pr-5 md:text-sm md:shadow-[0_6px_18px_rgba(0,0,0,0.4)]"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sb-orange text-white">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sb-orange text-white md:h-8 md:w-8">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden>
               <path d="M12 5v14M5 12h14" />
             </svg>
           </span>
           {label}
         </button>
+        </div>
       </div>
 
       {mounted &&
