@@ -13,12 +13,14 @@ const DEMO_PLAYERS: Player[] = [
 const DEMO_DRINKERS = DEMO_PLAYERS.slice(0, 10);
 
 function demoDrink(kinds: KindDef[], at: number): Drink {
-  const kind = kinds[Math.floor(Math.random() * kinds.length)].kind;
+  const k = kinds[Math.floor(Math.random() * kinds.length)];
+  const ml = k.measures[Math.floor(Math.random() * k.measures.length)].ml;
   const player = DEMO_DRINKERS[Math.floor(Math.random() * DEMO_DRINKERS.length)];
   return {
     id: crypto.randomUUID(),
     player_id: player.id,
-    kind,
+    kind: k.kind,
+    ml,
     created_at: new Date(at).toISOString(),
   };
 }
@@ -79,9 +81,9 @@ export function useBoard(kinds: KindDef[]) {
       }, 3000);
       // Drinks logged from the demo cabinet land on the board as the demo player.
       const onLog = (e: Event) => {
-        const kind = (e as CustomEvent<{ kind: string }>).detail.kind;
+        const { kind, ml } = (e as CustomEvent<{ kind: string; ml: number }>).detail;
         setDrinks((d) => [
-          { id: crypto.randomUUID(), player_id: "demo-2", kind, created_at: new Date(clock).toISOString() },
+          { id: crypto.randomUUID(), player_id: "demo-2", kind, ml, created_at: new Date(clock).toISOString() },
           ...d,
         ]);
       };
@@ -106,14 +108,14 @@ export function useBoard(kinds: KindDef[]) {
         sb.from("players_public").select("id,name,avatar_url").eq("active", true),
         sb
           .from("drinks")
-          .select("id,player_id,kind,created_at")
+          .select("id,player_id,kind,created_at,volume_ml")
           .eq("voided", false)
           .order("created_at", { ascending: false })
           .limit(2000),
       ]);
       if (!alive) return;
       if (p.data) setPlayers(p.data as Player[]);
-      if (d.data) setDrinks(d.data as Drink[]);
+      if (d.data) setDrinks(d.data.map((x) => ({ ...x, ml: x.volume_ml })) as Drink[]);
       setReady(true);
     };
     load();

@@ -16,7 +16,8 @@ create table drink_kinds (
   label text not null,
   icon text not null default 'highball',
   color text not null default '#e45a1f',
-  volume_ml int not null,
+  -- serving sizes people can pick, e.g. [{"label":"½ чарки","ml":25},{"label":"1 чарка","ml":50}]
+  measures jsonb not null,
   abv numeric not null,
   is_alcohol boolean not null,
   active boolean not null default true,
@@ -24,19 +25,22 @@ create table drink_kinds (
 );
 
 -- Defaults; editable later from /admin (retired kinds are kept, active=false).
-insert into drink_kinds (kind, label, icon, color, volume_ml, abv, is_alcohol, sort) values
-  ('beer',   'Пиво',  'beer', '#e8a21a', 500, 5, true, 0),
-  ('whisky', 'Віскі', 'whisky', '#b8641c',  50, 40, true, 1),
-  ('jager',  'Єгер',  'jager', '#2f7d4f',  40, 35, true, 2),
-  ('wine',   'Вино',  'wine', '#b3264f', 150, 12, true, 3),
-  ('gin',       'Джин',       'highball',  '#3fa7a3',  50, 40, true, 4),
-  ('champagne', 'Шампанське', 'champagne', '#e7c458', 125, 12, true, 5),
-  ('nalyvka',   'Наливка',    'bottle',    '#a8203a',  50, 25, true, 6);
+-- Canonical unit: 1 чарка = 50 ml of 40% = 20 ml pure alcohol; each serving is rounded to the nearest 1/4.
+insert into drink_kinds (kind, label, icon, color, measures, abv, is_alcohol, sort) values
+  ('beer',      'Пиво',       'beer',      '#e8a21a', '[{"label":"0.33 л","ml":330},{"label":"0.5 л","ml":500}]', 5,  true, 0),
+  ('whisky',    'Віскі',      'whisky',    '#b8641c', '[{"label":"½ чарки","ml":25},{"label":"1 чарка","ml":50}]', 40, true, 1),
+  ('tequila',   'Текіла',     'shot',      '#9fb83a', '[{"label":"½ чарки","ml":25},{"label":"1 чарка","ml":50}]', 40, true, 2),
+  ('jager',     'Єгер',       'jager',     '#2f7d4f', '[{"label":"½ чарки","ml":25},{"label":"1 чарка","ml":50}]', 35, true, 3),
+  ('wine',      'Вино',       'wine',      '#b3264f', '[{"label":"100 мл","ml":100},{"label":"150 мл","ml":150}]', 12, true, 4),
+  ('gin',       'Джин',       'highball',  '#3fa7a3', '[{"label":"½ чарки","ml":25},{"label":"1 чарка","ml":50}]', 40, true, 5),
+  ('champagne', 'Шампанське', 'champagne', '#e7c458', '[{"label":"100 мл","ml":100},{"label":"150 мл","ml":150}]', 12, true, 6),
+  ('nalyvka',   'Наливка',    'bottle',    '#a8203a', '[{"label":"½ чарки","ml":25},{"label":"1 чарка","ml":50}]', 25, true, 7);
 
 create table drinks (
   id uuid primary key default gen_random_uuid(),
   player_id uuid not null references players(id) on delete cascade,
   kind text not null references drink_kinds(kind),
+  volume_ml int, -- what was actually poured; null = the drink's largest serving
   voided boolean not null default false,
   created_at timestamptz not null default now()
 );
@@ -81,3 +85,10 @@ create policy "admin update avatars" on storage.objects for update to authentica
 -- Migration for a database created before alcohol-unit scoring (run once):
 --   alter table drink_kinds drop column if exists points;
 -- The score is computed, in "чарки" (shots): units = volume_ml * abv / 100 / 20 (1 unit = 20 ml pure alcohol = 50 ml of 40%).
+
+-- Migration for a database created before serving sizes (run once):
+--   alter table drink_kinds add column if not exists measures jsonb;
+--   update drink_kinds set measures = jsonb_build_array(jsonb_build_object('label', volume_ml || ' мл', 'ml', volume_ml)) where measures is null;
+--   alter table drink_kinds alter column measures set not null;
+--   alter table drink_kinds drop column if exists volume_ml;
+--   alter table drinks add column if not exists volume_ml int;

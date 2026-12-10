@@ -18,20 +18,19 @@ const DICT = {
   "stat.drinks": "Напоїв",
   "stat.units": "Чарок",
   "stat.litres": "Літрів",
-  popPts: "+{n}",
   kindsTitle: "Меню напоїв",
   kindsHint: "Додавай, міняй і прибирай напої. Стандартні завжди можна повернути.",
   kindsMock: "Зараз mock-режим: меню зберігається лише в цьому браузері. Гравці й вхід адміна з'являться після підключення Supabase.",
   kindName: "Назва",
   fieldMl: "Об'єм, мл",
   fieldAbv: "Міцність, %",
-  unitsHint: "≈ {n} {u} за порцію",
   fieldAlc: "Алкоголь",
   addKind: "+ Додати напій",
   saveKinds: "Зберегти",
   resetKinds: "Стандартні",
   confirmResetKinds: "Повернути стандартні напої?",
   needLabel: "У кожного напою має бути назва",
+  needMeasure: "У кожного напою має бути хоча б одна мірка з об'ємом",
   saved: "Збережено ✓",
   board: "Хто в грі",
   soberTeam: "Команда сочків",
@@ -47,11 +46,19 @@ const DICT = {
   daysAgo: "{n} дн тому",
   yourDash: "Твій кабінет",
   rank: "Місце {r} з {n}",
-  chase: "Ще {m} {u}, і ти обганяєш {name}",
-  leading: "Ти на вершині. Тримай позицію",
-  tapHint: "Тапни напій, щоб записати",
-  logged: "Записано: {kind}",
+  tapHint: "Що п'ємо?",
   undo: "Скасувати останнє",
+  pickMeasure: "Скільки наливаємо?",
+  back: "Назад",
+  justLogged: "Записано",
+  doneTitle: "Записано!",
+  cancelDrink: "Скасувати",
+  finish: "Готово",
+  unitDef: "1 чарка = 50 мл міцного (40%) = 20 мл чистого спирту. Округлюємо до ¼.",
+  fieldMeasures: "Мірки",
+  measureName: "Назва мірки",
+  addMeasure: "+ Додати мірку",
+  removeMeasure: "Прибрати мірку",
   undone: "Останній запис скасовано.",
   photo: "Змінити фото",
   photoOk: "Фото оновлено.",
@@ -85,6 +92,19 @@ const DICT = {
 } as const;
 
 export type Key = keyof typeof DICT;
+
+// Drinking tips shown (in cursive) on the log screen; a new one after every logged drink.
+export const TIPS = [
+  "Склянка води на кожну чарку — завтра подякуєш.",
+  "Не змішуй — не шукай пригод.",
+  "Закуска перед тостом, а не після.",
+  "П'єш повільніше — п'єш довше.",
+  "Тост без закуски — вітер у полі.",
+  "Знай свою норму. А потім візьми трохи менше.",
+  "Музика гучна, а темп — повільний.",
+  "Додому — разом, за кермо — тільки сочок.",
+  "Найкращий тост — той, що не повторюється двічі поспіль.",
+] as const;
 
 // Log button: the plain label on a first visit (so it is obvious where to tap), then these rotate.
 export const LOG_LABEL_CLEAR = DICT.logBtn;

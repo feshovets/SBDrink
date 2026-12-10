@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolvePlayer } from "@/lib/auth";
 import { loadKinds } from "@/lib/serverKinds";
-import { round1 } from "@/lib/kinds";
+import { defaultMl, round2 } from "@/lib/kinds";
 import { computeRows, type Drink, type Player } from "@/lib/stats";
 
 const COOLDOWN_MS = 20_000;
@@ -11,10 +11,10 @@ export async function GET(req: Request) {
   if (!ctx) return NextResponse.json({ error: "invalid" }, { status: 404 });
   const [{ data: players }, { data: drinks }] = await Promise.all([
     ctx.sb.from("players").select("id,name,avatar_url").eq("active", true),
-    ctx.sb.from("drinks").select("id,player_id,kind,created_at").eq("voided", false),
+    ctx.sb.from("drinks").select("id,player_id,kind,created_at,volume_ml").eq("voided", false),
   ]);
   const kinds = await loadKinds(ctx.sb);
-  const rows = computeRows((players ?? []) as Player[], (drinks ?? []) as Drink[], Date.now(), kinds);
+  const rows = computeRows((players ?? []) as Player[], (drinks ?? []).map((d) => ({ ...d, ml: d.volume_ml })) as Drink[], Date.now(), kinds);
   const idx = rows.findIndex((r) => r.player.id === ctx.player.id);
   const mine = rows[idx];
   const above = idx > 0 ? rows[idx - 1] : null;
@@ -24,17 +24,23 @@ export async function GET(req: Request) {
     alcohol: mine?.alcohol ?? 0,
     rank: idx + 1,
     total: rows.length,
-    chase: above ? { name: above.player.name, gap: round1(above.units - (mine?.units ?? 0) + 0.1) } : null,
+    chase: above ? { name: above.player.name, gap: round2(above.units - (mine?.units ?? 0) + 0.25) } : null,
   });
 }
 
 export async function POST(req: Request) {
-  const { token, kind } = await req.json().catch(() => ({}));
+  const { token, kind, ml } = await req.json().catch(() => ({}));
   const ctx = await resolvePlayer(req, token);
   if (!ctx) return NextResponse.json({ error: "invalid" }, { status: 404 });
   const kinds = await loadKinds(ctx.sb);
   if (typeof kind !== "string" || !kinds[kind] || kinds[kind].active === false) {
     return NextResponse.json({ error: "badKind" }, { status: 400 });
+  }
+  // Only the drink's own serving sizes are accepted (a missing volume means its largest serving).
+  const allowed = kinds[kind].measures.map((m) => m.ml);
+  const poured = ml === undefined ? defaultMl(kinds[kind]) : ml;
+  if (typeof poured !== "number" || !allowed.includes(poured)) {
+    return NextResponse.json({ error: "badMeasure" }, { status: 400 });
   }
 
   const { data: last } = await ctx.sb
@@ -50,7 +56,7 @@ export async function POST(req: Request) {
   }
   const { error } = await ctx.sb
     .from("drinks")
-    .insert({ player_id: ctx.player.id, kind });
+    .insert({ player_id: ctx.player.id, kind, volume_ml: poured });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

@@ -1,8 +1,9 @@
-import { PURE_ML_PER_UNIT, round1, unitsOf, type KindMap } from "./kinds";
+import { defaultMl, round2, unitsFor, type KindMap } from "./kinds";
 import { BADGE_RULES, assignBadges } from "./badges";
 
 export type Player = { id: string; name: string; avatar_url: string | null };
-export type Drink = { id: string; player_id: string; kind: string; created_at: string };
+// `ml` is the poured volume; older entries have none and count as the largest serving.
+export type Drink = { id: string; player_id: string; kind: string; created_at: string; ml?: number | null };
 
 export type Row = {
   player: Player;
@@ -23,17 +24,20 @@ export function computeTotals(drinks: Drink[], kinds: KindMap): Totals {
   const byKind: Record<string, number> = {};
   let ml = 0;
   let pure = 0;
+  let units = 0;
   let count = 0;
   for (const d of drinks) {
     const k = kinds[d.kind];
     if (!k) continue;
     byKind[d.kind] = (byKind[d.kind] ?? 0) + 1;
     if (!k.alcohol) continue;
+    const poured = d.ml ?? defaultMl(k);
     count++;
-    ml += k.ml;
-    pure += (k.ml * k.abv) / 100;
+    ml += poured;
+    pure += (poured * k.abv) / 100;
+    units += unitsFor(k, poured);
   }
-  return { drinks: count, litres: ml / 1000, pureMl: pure, units: round1(pure / PURE_ML_PER_UNIT), byKind };
+  return { drinks: count, litres: ml / 1000, pureMl: pure, units: round2(units), byKind };
 }
 
 export function computeRows(players: Player[], drinks: Drink[], now: number, kinds: KindMap): Row[] {
@@ -54,12 +58,13 @@ export function computeRows(players: Player[], drinks: Drink[], now: number, kin
       if (d.player_id !== player.id) continue;
       const k = kinds[d.kind];
       if (!k) continue;
+      const poured = d.ml ?? defaultMl(k);
       const at = new Date(d.created_at).getTime();
       const age = now > 0 ? now - at : Infinity;
       const inWindow = age <= windowMs;
-      units += unitsOf(k);
+      units += unitsFor(k, poured);
       counts[d.kind] = (counts[d.kind] ?? 0) + 1;
-      if (inWindow) windowUnits += unitsOf(k);
+      if (inWindow) windowUnits += unitsFor(k, poured);
       if (!k.alcohol) continue;
       alcohol++;
       tried.add(d.kind);
@@ -67,14 +72,14 @@ export function computeRows(players: Player[], drinks: Drink[], now: number, kin
       if (age < BADGE_RULES.fastWindowMin * 60_000) recent++;
       if (k.abv >= BADGE_RULES.strongAbv) strong++;
       else weak++;
-      if (inWindow && d.kind === "beer") windowBeerMl += k.ml;
-      if (inWindow && k.ml === 50) windowFifties++;
+      if (inWindow && d.kind === "beer") windowBeerMl += poured;
+      if (inWindow && poured === 50) windowFifties++; // full 50 ml pours only
     }
     return {
       player,
-      units: round1(units),
+      units: round2(units),
       alcohol,
-      windowUnits: round1(windowUnits),
+      windowUnits: round2(windowUnits),
       windowBeerMl,
       windowFifties,
       recent,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ICON_NAMES, fmtUnits, kindTint, newKind, unitWord, unitsOf, type KindDef } from "@/lib/kinds";
+import { ICON_NAMES, fmtUnits, kindTint, newKind, unitWord, unitsFor, type KindDef, type Measure } from "@/lib/kinds";
 import { DrinkIcon } from "./DrinkIcon";
 import { useKinds } from "@/lib/useKinds";
 import { useT } from "@/lib/i18n";
@@ -24,14 +24,20 @@ export function KindsEditor() {
 
   const patch = (i: number, p: Partial<KindDef>) =>
     setDraft(list.map((k, j) => (j === i ? { ...k, ...p } : k)));
+  const patchMeasure = (i: number, j: number, p: Partial<Measure>) =>
+    patch(i, { measures: list[i].measures.map((m, x) => (x === j ? { ...m, ...p } : m)) });
 
   async function onSave() {
     if (list.length === 0 || list.some((k) => !k.label.trim())) return setMsg(t("needLabel"));
+    if (list.some((k) => !k.measures.some((m) => m.ml > 0))) return setMsg(t("needMeasure"));
     await save(
       list.map((k) => ({
         ...k,
         label: k.label.trim(),
-        ml: Math.max(0, k.ml),
+        // Drop empty sizes; a size without a name is called by its volume.
+        measures: k.measures
+          .filter((m) => m.ml > 0)
+          .map((m) => ({ ml: m.ml, label: m.label.trim() || `${m.ml} мл` })),
         abv: Math.min(100, Math.max(0, k.abv)),
       })),
     );
@@ -104,12 +110,54 @@ export function KindsEditor() {
             </div>
           )}
           <div className="grid grid-cols-2 gap-2 [&_input]:min-w-0">
-            <Field label={t("fieldMl")} value={k.ml} onChange={(v) => patch(i, { ml: num(v) })} />
             <Field label={t("fieldAbv")} value={k.abv} onChange={(v) => patch(i, { abv: num(v) })} />
           </div>
-          <p className="text-sm font-semibold text-white/80">
-            {t("unitsHint", { n: fmtUnits(unitsOf(k)), u: unitWord(unitsOf(k)) })}
-          </p>
+          <div className="flex flex-col gap-2">
+            <p className="text-xs text-white/60">{t("fieldMeasures")}</p>
+            {k.measures.map((m, j) => {
+              const u = unitsFor(k, m.ml);
+              return (
+                <div key={j} className="flex items-center gap-2">
+                  <input
+                    aria-label={t("measureName")}
+                    className="field min-w-0 flex-1 py-2"
+                    placeholder={t("measureName")}
+                    value={m.label}
+                    onChange={(e) => patchMeasure(i, j, { label: e.target.value })}
+                  />
+                  <input
+                    aria-label={t("fieldMl")}
+                    inputMode="numeric"
+                    type="number"
+                    min={0}
+                    className="field w-[5.5rem] shrink-0 px-2 py-2 text-center"
+                    value={m.ml}
+                    onChange={(e) => patchMeasure(i, j, { ml: num(e.target.value) })}
+                  />
+                  <span className="w-14 shrink-0 text-right text-[11px] leading-tight text-white/70">
+                    {fmtUnits(u)} {unitWord(u)}
+                  </span>
+                  {k.measures.length > 1 && (
+                    <button
+                      aria-label={t("removeMeasure")}
+                      className="h-9 w-9 shrink-0 rounded-lg border border-red-400/40 text-red-300"
+                      onClick={() => patch(i, { measures: k.measures.filter((_, x) => x !== j) })}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            {k.measures.length < 3 && (
+              <button
+                className="min-h-11 self-start text-sm font-semibold underline"
+                onClick={() => patch(i, { measures: [...k.measures, { label: "", ml: 100 }] })}
+              >
+                {t("addMeasure")}
+              </button>
+            )}
+          </div>
           <label className="flex min-h-11 items-center gap-2 text-sm text-white/80">
             <input
               type="checkbox"

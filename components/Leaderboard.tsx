@@ -7,12 +7,16 @@ import { useBoard } from "@/lib/useBoard";
 import { useKinds } from "@/lib/useKinds";
 import { computeRows, computeTotals } from "@/lib/stats";
 import { useT } from "@/lib/i18n";
-import { fmtUnits, kindTint, unitWord } from "@/lib/kinds";
+import { fmtUnits, kindTint, unitWord, type KindDef } from "@/lib/kinds";
 import { Avatar } from "./Avatar";
 import { SiteHeader } from "./SiteHeader";
 import { LogSheet } from "./LogSheet";
 import { TopKinds } from "./TopKinds";
 import { DrinkIcon } from "./DrinkIcon";
+
+// The serving size of a feed entry (only worth showing when the drink has more than one).
+const measureOf = (k: KindDef, ml?: number | null) =>
+  k.measures.length > 1 ? k.measures.find((m) => m.ml === ml)?.label : undefined;
 
 const MILESTONE = 25; // a little confetti burst every 25 drinks
 const XMAS = ["#e32b2b", "#1f8a5b", "#ffd34d", "#ffffff", "#e45a1f"];
@@ -183,7 +187,7 @@ export function Leaderboard() {
                       <span style={{ color: kindTint(k.color) }}><DrinkIcon name={k.icon} className="h-6 w-6" /></span>
                       <span className="min-w-0 flex-1 truncate">
                         <b className="font-semibold">{names.get(d.player_id) ?? "?"}</b>
-                        <span className="text-white/65"> · {k.label}</span>
+                        <span className="text-white/65"> · {k.label}{measureOf(k, d.ml) ? ` · ${measureOf(k, d.ml)}` : ""}</span>
                       </span>
                       <span className="shrink-0 text-xs text-white/60">{ago(d.created_at)}</span>
                     </motion.li>
