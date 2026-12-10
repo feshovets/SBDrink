@@ -3,6 +3,7 @@
 import { Fragment, useMemo, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useBoard } from "@/lib/useBoard";
+import { useRankMoves, type Move } from "@/lib/useRankMoves";
 import { useKinds } from "@/lib/useKinds";
 import { computeRows, computeTotals } from "@/lib/stats";
 import { useT } from "@/lib/i18n";
@@ -53,6 +54,22 @@ export function Leaderboard() {
   const sober = useMemo(() => rows.filter((r) => r.units <= 0), [rows]);
   // Ties share a rank (1, 1, 3); rows are already sorted by units.
   const ranks = useMemo(() => drinkers.map((r) => drinkers.findIndex((x) => x.units === r.units) + 1), [drinkers]);
+  // The five most-drunk kinds (only ones that were actually drunk).
+  const topDrinks = useMemo(
+    () =>
+      kinds
+        .map((k, i) => ({ k, i, n: totals.byKind[k.kind] ?? 0 }))
+        .filter((x) => x.n > 0)
+        .sort((a, b) => b.n - a.n || a.i - b.i)
+        .slice(0, 5),
+    [kinds, totals.byKind],
+  );
+  const playerMoves = useRankMoves(
+    useMemo(() => Object.fromEntries(drinkers.map((r, i) => [r.player.id, ranks[i]])), [drinkers, ranks]),
+  );
+  const drinkMoves = useRankMoves(
+    useMemo(() => Object.fromEntries(topDrinks.map((x, i) => [x.k.kind, i + 1])), [topDrinks]),
+  );
   const names = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
 
   function ago(iso: string) {
@@ -70,13 +87,17 @@ export function Leaderboard() {
       <main className="mx-auto flex min-h-screen w-full max-w-[1200px] flex-col gap-6 px-4 pb-32 pt-4 md:gap-8 md:px-10 md:pt-6 lg:max-w-[1360px] lg:gap-8 lg:px-12 lg:pb-24 min-[1920px]:max-w-[1680px] min-[1920px]:px-16">
         <SiteHeader />
 
-        <section className="panel grid grid-cols-3 divide-x divide-white/10 py-4 md:py-6 lg:flex lg:gap-14 lg:divide-x-0 lg:rounded-none! lg:border-0! lg:border-y-2! lg:border-white/10! lg:bg-none! lg:bg-transparent! lg:py-5 lg:shadow-none!">
-          <Stat label={t("stat.drinks")} value={String(totals.drinks)} />
-          <Stat label={t("stat.litres")} value={totals.litres.toFixed(1)} />
-          <Stat label={t("stat.units")} value={fmtUnits(totals.units)} />
+        <section className="flex items-center justify-between gap-6 border-y-2 border-white/10 py-4 md:py-5">
+          <div className="flex min-w-0 divide-x divide-white/15">
+            <Stat label={t("stat.drinks")} value={String(totals.drinks)} />
+            <Stat label={t("stat.litres")} value={totals.litres.toFixed(1)} />
+            <Stat label={t("stat.units")} value={fmtUnits(totals.units)} />
+          </div>
+          {/* The Log button lands here on desktop (see LogSheet). */}
+          <div id="log-slot" className="hidden shrink-0 md:block" />
         </section>
 
-        <TopKinds kinds={kinds} counts={totals.byKind} />
+        <div className="lg:hidden"><TopKinds kinds={kinds} counts={totals.byKind} /></div>
 
         <div className="grid flex-1 grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-x-12 min-[1920px]:grid-cols-[minmax(0,1fr)_440px] min-[1920px]:gap-x-16">
           <section className="min-w-0">
@@ -120,11 +141,12 @@ export function Leaderboard() {
                       }`}
                     >
                       <span
-                        className={`rank-num w-7 shrink-0 text-center text-xl md:w-9 md:text-2xl ${tier.rank} ${
+                        className={`rank-num relative w-7 shrink-0 text-center text-xl md:w-9 md:text-2xl ${tier.rank} ${
                           medal ? `rank-${ranks[i]}` : "text-white/50 lg:text-white/70"
                         }`}
                       >
                         {ranks[i]}
+                        <MoveArrow move={playerMoves[r.player.id]} />
                       </span>
                       <Avatar name={r.player.name} url={r.player.avatar_url} size={tier.avatar ?? (i < 3 ? 48 : 40)} />
                       <div className="min-w-0 flex-1">
@@ -172,7 +194,7 @@ export function Leaderboard() {
             )}
           </section>
 
-          <aside className="min-w-0 lg:sticky lg:top-6">
+          <aside className="min-w-0">
             <h2 className="section-title mb-3 lg:text-xl min-[1920px]:text-2xl">{t("feed")}</h2>
             <ul className="flex flex-col gap-2">
               <AnimatePresence initial={false}>
@@ -199,6 +221,25 @@ export function Leaderboard() {
                 })}
               </AnimatePresence>
             </ul>
+
+            {/* Desktop only (phones keep the chips under the stats): the most-drunk drinks. */}
+            {topDrinks.length > 0 && (
+              <div className="mt-8 hidden lg:block">
+                <h2 className="section-title mb-3 lg:text-xl min-[1920px]:text-2xl">{t("topDrinks")}</h2>
+                <ol className="flex flex-col">
+                  {topDrinks.map(({ k, n }, i) => (
+                    <li key={k.kind} className="flex items-center gap-3 border-b border-white/10 py-2.5 text-base min-[1920px]:text-lg">
+                      <span className="relative w-5 text-center text-sm font-bold text-white/60">{i + 1}<MoveArrow move={drinkMoves[k.kind]} /></span>
+                      <span className="shrink-0" style={{ color: kindTint(k.color) }}>
+                        <DrinkIcon name={k.icon} className="h-6 w-6" />
+                      </span>
+                      <span className="min-w-0 flex-1 truncate font-medium">{k.label}</span>
+                      <b className="num text-xl tabular-nums">{n}</b>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
           </aside>
         </div>
       </main>
@@ -207,10 +248,27 @@ export function Leaderboard() {
   );
 }
 
+// A small triangle right in front of a rank number: moved up (green) or down (red) in the latest reshuffle.
+function MoveArrow({ move }: { move?: Move }) {
+  if (!move) return null;
+  return (
+    <span className="absolute right-1/2 top-1/2 mr-[0.6em] -translate-y-1/2 leading-none">
+      <motion.span
+        initial={{ opacity: 0, x: -3 }}
+        animate={{ opacity: 1, x: 0 }}
+        aria-label={move === "up" ? "піднявся" : "опустився"}
+        className={`block text-[9px] lg:text-[11px] ${move === "up" ? "text-emerald-400" : "text-rose-400"}`}
+      >
+        {move === "up" ? "▲" : "▼"}
+      </motion.span>
+    </span>
+  );
+}
+
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 px-3 md:px-6 lg:px-0">
-      <p className="truncate text-[13px] font-medium text-white/60 lg:text-sm lg:text-white/70">{label}</p>
+    <div className="min-w-0 px-4 first:pl-0 min-[400px]:px-6 md:px-10">
+      <p className="truncate text-[13px] font-medium text-white/60 md:text-sm md:text-white/70">{label}</p>
       <motion.p
         key={value}
         initial={{ scale: 1.1 }}

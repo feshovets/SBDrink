@@ -39,6 +39,7 @@ const DICT = {
   empty: "Тут поки нікого. Попроси адміна додати людей.",
   divider: "Решта команди",
   feed: "Що відбувається",
+  topDrinks: "Топ напої",
   feedItem: "{name}: +1 {kind}",
   justNow: "щойно",
   minAgo: "{n} хв тому",
