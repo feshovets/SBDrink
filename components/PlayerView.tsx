@@ -11,7 +11,7 @@ import { useT } from "@/lib/i18n";
 import { Avatar } from "./Avatar";
 import { SiteHeader } from "./SiteHeader";
 import { DrinkIcon } from "./DrinkIcon";
-import { TOKEN_KEY } from "./NavMenu";
+import { TOKEN_KEY } from "@/lib/token";
 
 type Me = {
   player: { name: string; avatar_url: string | null };
@@ -40,12 +40,15 @@ export function PlayerView({
   initData,
   demoName = "Олена",
   preview = false,
+  embedded = false,
 }: {
   token?: string;
   initData?: string;
   demoName?: string;
   preview?: boolean;
+  embedded?: boolean;
 }) {
+  const bare = preview || embedded;
   const t = useT();
   const { kinds, byId } = useKinds();
   const demo = !hasSupabase;
@@ -105,7 +108,10 @@ export function PlayerView({
     if (r.ok) {
       setMsg(t("logged", { kind: k.label }));
       setPop((p) => ({ kind, n: (p?.n ?? 0) + 1 }));
-      if (demo) setMe((m) => demoMe((m?.points ?? 0) + (byId[kind]?.points ?? 0), demoName));
+      if (demo) {
+        setMe((m) => demoMe((m?.points ?? 0) + (byId[kind]?.points ?? 0), demoName));
+        window.dispatchEvent(new CustomEvent("sbd:mock-drink", { detail: { kind } }));
+      }
       navigator.vibrate?.(40);
       fireConfetti({
         particleCount: 45,
@@ -127,6 +133,7 @@ export function PlayerView({
   async function undo() {
     if (demo) {
       setMe((m) => demoMe(Math.max(0, (m?.points ?? 0) - 2), demoName));
+      window.dispatchEvent(new CustomEvent("sbd:mock-undo"));
       setMsg(t("undone"));
       return;
     }
@@ -163,7 +170,8 @@ export function PlayerView({
     return () => clearTimeout(id);
   }, [msg]);
 
-  const shell = preview ? "text-white" : "min-h-screen text-white";
+  const shell = bare ? "text-white" : "min-h-screen text-white";
+  const Shell = bare ? "div" : "main";
 
   if (invalid) {
     return <main className={`${shell} w-full p-6`}>{t("invalidLink")}</main>;
@@ -171,14 +179,14 @@ export function PlayerView({
   if (!me) return <main className={`${shell} w-full p-6`}>{t("loading")}</main>;
 
   return (
-    <main className={shell}>
-      {!preview && <div className="lights-strip" />}
+    <Shell className={shell}>
+      {!bare && <div className="lights-strip" />}
       <div
         className={`mx-auto flex max-w-md flex-col gap-4 ${
-          preview ? "" : "px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-4"
+          bare ? "" : "px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-4"
         }`}
       >
-        {!preview && (
+        {!bare && (
           <>
             <SiteHeader />
             <p className="section-label mt-2">{t("yourDash")}</p>
@@ -250,14 +258,16 @@ export function PlayerView({
               <button onClick={undo} className="btn-game min-h-12 p-3">
                 {t("undo")}
               </button>
+              {!embedded && (
               <label className="btn-game flex min-h-12 cursor-pointer items-center justify-center p-3 text-center">
                 {t("photo")}
                 <input type="file" accept="image/*" className="sr-only" onChange={(e) => onPhoto(e.target.files?.[0])} />
               </label>
+              )}
             </div>
           </>
         )}
       </div>
-    </main>
+    </Shell>
   );
 }

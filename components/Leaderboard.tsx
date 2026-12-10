@@ -9,13 +9,15 @@ import { computeRows, computeTotals } from "@/lib/stats";
 import { useT } from "@/lib/i18n";
 import { kindTint } from "@/lib/kinds";
 import { Avatar } from "./Avatar";
-import { Hero } from "./Hero";
 import { SiteHeader } from "./SiteHeader";
 import { FallenTree } from "./FallenTree";
+import { LogSheet } from "./LogSheet";
 import { TopKinds } from "./TopKinds";
 import { DrinkIcon } from "./DrinkIcon";
 
-const MILESTONE = 25; // a little confetti burst every 25 drinks
+const MILESTONE = 25;
+// One badge per row: the most notable one wins.
+const BADGE_ORDER = ["top", "fast", "water", "quiet"]; // a little confetti burst every 25 drinks
 const XMAS = ["#e32b2b", "#1f8a5b", "#ffd34d", "#ffffff", "#e45a1f"];
 
 export function Leaderboard() {
@@ -56,11 +58,10 @@ export function Leaderboard() {
   return (
     <>
       <div className="lights-strip" />
-      <main className="mx-auto flex min-h-screen w-full max-w-[1200px] flex-col gap-6 px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-4 md:gap-8 md:px-10 md:pt-6">
+      <main className="mx-auto flex min-h-screen w-full max-w-[1200px] flex-col gap-6 px-4 pb-32 pt-4 md:gap-8 md:px-10 md:pb-10 md:pt-6">
         <div className="relative">
-          <FallenTree className="pointer-events-none absolute right-0 top-12 w-[64%] max-w-[470px] opacity-25 md:right-0 md:top-0 md:w-[82%] md:opacity-40" />
+          <FallenTree className="pointer-events-none absolute -top-3 right-0 w-36 opacity-80 md:-top-8 md:w-56" />
           <SiteHeader />
-          <Hero />
         </div>
 
         <section className="panel grid grid-cols-3 divide-x divide-white/10 py-4 md:py-6">
@@ -73,13 +74,17 @@ export function Leaderboard() {
 
         <div className="grid flex-1 grid-cols-1 gap-8 lg:grid-cols-[1fr_320px] lg:gap-10">
           <section className="min-w-0">
-            <h2 className="section-title mb-3">{t("board")}</h2>
+            <div className="mb-3 flex items-baseline justify-between">
+              <h2 className="section-title">{t("board")}</h2>
+              <span className="text-[13px] font-medium text-white/55">{t("pts")}</span>
+            </div>
             {!ready && <p className="text-white/60">{t("syncing")}</p>}
             {ready && rows.length === 0 && <p className="text-white/60">{t("empty")}</p>}
             <ul className="flex flex-col gap-2.5 md:gap-3">
               {rows.map((r, i) => {
                 const leader = ranks[i] === 1 && r.points > 0;
                 const medal = r.points > 0 && ranks[i] <= 3;
+                const badge = BADGE_ORDER.find((b) => r.badges.includes(b));
                 return (
                   <Fragment key={r.player.id}>
                     {i === 3 && (
@@ -104,14 +109,9 @@ export function Leaderboard() {
                       <Avatar name={r.player.name} url={r.player.avatar_url} size={i < 3 ? 48 : 40} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-base font-semibold md:text-lg">{r.player.name}</p>
-                        <p className="mt-0.5 text-[13px] text-white/60">{t("drinksN", { n: r.alcohol })}</p>
-                        {r.badges.length > 0 && (
-                          <div className="mt-1.5 flex flex-wrap gap-1.5">
-                            {r.badges.map((b) => (
-                              <span key={b} className={`badge ${b === "top" ? "badge-gold" : ""}`}>
-                                {t(`badge.${b}`)}
-                              </span>
-                            ))}
+                        {badge && (
+                          <div className="mt-1.5">
+                            <span className={`badge ${badge === "top" ? "badge-gold" : ""}`}>{t(`badge.${badge}`)}</span>
                           </div>
                         )}
                       </div>
@@ -124,7 +124,6 @@ export function Leaderboard() {
                         >
                           {r.points}
                         </motion.p>
-                        <p className="mt-1 text-[11px] font-medium text-white/55">{t("pts")}</p>
                       </div>
                     </motion.li>
                   </Fragment>
@@ -163,6 +162,7 @@ export function Leaderboard() {
           </aside>
         </div>
       </main>
+      <LogSheet />
     </>
   );
 }

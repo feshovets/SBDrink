@@ -43,9 +43,26 @@ export function useBoard(kinds: KindDef[]) {
     if (!hasSupabase) {
       const seed = setTimeout(() => setDrinks(Array.from({ length: 8 }, () => demoDrink(kindsRef.current))), 0);
       const t = setInterval(() => setDrinks((d) => [demoDrink(kindsRef.current), ...d]), 4000);
+      // Drinks logged from the demo cabinet land on the board as the demo player.
+      const onLog = (e: Event) => {
+        const kind = (e as CustomEvent<{ kind: string }>).detail.kind;
+        setDrinks((d) => [
+          { id: crypto.randomUUID(), player_id: "demo-2", kind, created_at: new Date().toISOString() },
+          ...d,
+        ]);
+      };
+      const onUndo = () =>
+        setDrinks((d) => {
+          const i = d.findIndex((x) => x.player_id === "demo-2");
+          return i < 0 ? d : d.filter((_, j) => j !== i);
+        });
+      window.addEventListener("sbd:mock-drink", onLog);
+      window.addEventListener("sbd:mock-undo", onUndo);
       return () => {
         clearTimeout(seed);
         clearInterval(t);
+        window.removeEventListener("sbd:mock-drink", onLog);
+        window.removeEventListener("sbd:mock-undo", onUndo);
       };
     }
     const sb = getBrowserClient();
