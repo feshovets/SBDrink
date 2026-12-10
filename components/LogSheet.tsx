@@ -12,6 +12,20 @@ import { PlayerView } from "./PlayerView";
 
 const noop = () => () => {};
 
+// >= 768px the log panel is a centered dialog; below that it is a bottom drawer.
+const DESKTOP = "(min-width: 768px)";
+function useDesktop() {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(DESKTOP);
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(DESKTOP).matches,
+    () => false,
+  );
+}
+
 // Button label: plain on the very first visit, a random fun one after the sheet has been used.
 const SEEN_KEY = "sbd.logSeen";
 let currentLabel: string | null = null;
@@ -88,10 +102,11 @@ function LogContent({ onDone }: { onDone: () => void }) {
   );
 }
 
-// Mobile-only sticky "log" button + the bottom sheet it opens. Desktop is a read-only dashboard.
+// Sticky "log" button + the panel it opens: a bottom drawer on phones, a centered dialog on desktop.
 export function LogSheet() {
   const t = useT();
   const mounted = useMounted();
+  const desktop = useDesktop();
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -127,7 +142,7 @@ export function LogSheet() {
 
   return (
     <>
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-[#120804] via-[#120804]/85 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-8 md:hidden">
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-[#120804] via-[#120804]/85 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-8">
         <button
           ref={btnRef}
           onClick={() => setOpen(true)}
@@ -157,39 +172,47 @@ export function LogSheet() {
             )}
             {open && (
               <motion.div
-                key="sheet"
-                ref={sheetRef}
-                tabIndex={-1}
-                role="dialog"
-                aria-modal="true"
-                aria-label={t("logBtn")}
-                className="fixed inset-x-0 bottom-0 z-[101] mx-auto flex max-h-[92vh] max-w-md flex-col rounded-t-2xl border-2 border-b-0 border-white/15 bg-[#1c0f09] shadow-[0_-12px_40px_rgba(0,0,0,0.55)] outline-none"
-                initial={{ y: "100%" }}
-                animate={{ y: 0 }}
-                exit={{ y: "100%" }}
-                transition={{ type: "spring", damping: 34, stiffness: 340 }}
-                drag="y"
-                dragListener={false}
-                dragControls={dragControls}
-                dragConstraints={{ top: 0, bottom: 0 }}
-                dragElastic={{ top: 0, bottom: 0.6 }}
-                onDragEnd={(_, info) => {
-                  if (info.offset.y > 90 || info.velocity.y > 500) close();
-                }}
+                key="panel-wrap"
+                className="pointer-events-none fixed inset-0 z-[101] flex items-end justify-center md:items-center md:p-6"
+                initial={false}
               >
+                <motion.div
+                  ref={sheetRef}
+                  tabIndex={-1}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={t("logBtn")}
+                  // A fixed height (dynamic viewport units, so mobile browser bars don't break it) means the
+                  // panel never jumps in size when you switch tabs or screens; only its content scrolls.
+                  className="pointer-events-auto relative flex h-[88dvh] w-full max-w-md flex-col rounded-t-2xl border-2 border-b-0 border-white/15 bg-[#1c0f09] shadow-[0_-12px_40px_rgba(0,0,0,0.55)] outline-none md:h-[min(720px,86vh)] md:rounded-2xl md:border-b-2 md:shadow-[0_24px_60px_rgba(0,0,0,0.6)]"
+                  initial={desktop ? { opacity: 0, scale: 0.96, y: 16 } : { y: "100%" }}
+                  animate={desktop ? { opacity: 1, scale: 1, y: 0 } : { y: 0 }}
+                  exit={desktop ? { opacity: 0, scale: 0.97, y: 8 } : { y: "100%" }}
+                  transition={{ type: "spring", damping: 34, stiffness: 340 }}
+                  drag={desktop ? false : "y"}
+                  dragListener={false}
+                  dragControls={dragControls}
+                  dragConstraints={{ top: 0, bottom: 0 }}
+                  dragElastic={{ top: 0, bottom: 0.6 }}
+                  onDragEnd={(_, info) => {
+                    if (info.offset.y > 90 || info.velocity.y > 500) close();
+                  }}
+                >
                 {/* Fixed header: the close button never scrolls away. Only the header starts a drag-to-dismiss. */}
                 <div
-                  className="shrink-0 touch-none border-b border-white/10 px-4 pb-3 pt-2"
-                  onPointerDown={(e) => dragControls.start(e)}
+                  className="shrink-0 touch-none border-b border-white/10 px-4 pb-1 pt-1.5"
+                  onPointerDown={(e) => {
+                    if (!desktop) dragControls.start(e);
+                  }}
                 >
-                  <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-white/25" />
+                  <div className="mx-auto h-1 w-9 rounded-full bg-white/25 md:hidden" />
                   <div className="flex items-center justify-between gap-3">
-                    <p className="text-lg font-extrabold">{t("logBtn")}</p>
+                    <p className="text-base font-bold">{t("logBtn")}</p>
                     <button
                       onClick={close}
                       onPointerDown={(e) => e.stopPropagation()}
                       aria-label={t("close")}
-                      className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-white/65 active:text-white"
+                      className="-mr-2 flex h-10 w-10 items-center justify-center rounded-full text-white/65 active:text-white"
                     >
                       <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
                         <path d="M6 6l12 12M18 6 6 18" />
@@ -197,9 +220,10 @@ export function LogSheet() {
                     </button>
                   </div>
                 </div>
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
                 <LogContent onDone={close} />
                 </div>
+                </motion.div>
               </motion.div>
             )}
           </AnimatePresence>,

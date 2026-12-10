@@ -44,7 +44,7 @@ export function Leaderboard() {
   return (
     <>
       <Lights />
-      <main className="mx-auto flex min-h-screen w-full max-w-[1200px] flex-col gap-6 px-4 pb-32 pt-4 md:gap-8 md:px-10 md:pb-10 md:pt-6">
+      <main className="mx-auto flex min-h-screen w-full max-w-[1200px] flex-col gap-6 px-4 pb-32 pt-4 md:gap-8 md:px-10 md:pt-6">
         <SiteHeader />
 
         <section className="panel grid grid-cols-3 divide-x divide-white/10 py-4 md:py-6">

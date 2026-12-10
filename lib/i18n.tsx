@@ -48,15 +48,16 @@ const DICT = {
   rank: "Місце {r} з {n}",
   tapHint: "Що п'ємо?",
   undo: "Скасувати останнє",
-  pickMeasure: "Скільки наливаємо?",
   editProfile: "Редагувати профіль",
   nameLabel: "Ім'я",
   saveProfile: "Зберегти",
   removePhoto: "Прибрати фото",
   badName: "Ім'я має бути від 1 до 40 символів",
   breakdown: "Розбивка",
-  tabDrinks: "Напої",
-  tabDays: "Дні",
+  tabDrinks: "За напоями",
+  tabDays: "За днями",
+  tabPanel: "Напої",
+  tabChart: "Графік",
   pureAlcohol: "≈ {n} мл чистого спирту",
   noDrinksYet: "Поки без напоїв — перша чарка за тобою",
   back: "Назад",
@@ -103,18 +104,6 @@ const DICT = {
 
 export type Key = keyof typeof DICT;
 
-// Drinking tips shown (in cursive) on the log screen; a new one after every logged drink.
-export const TIPS = [
-  "Склянка води на кожну чарку — завтра подякуєш.",
-  "Не змішуй — не шукай пригод.",
-  "Закуска перед тостом, а не після.",
-  "П'єш повільніше — п'єш довше.",
-  "Тост без закуски — вітер у полі.",
-  "Знай свою норму. А потім візьми трохи менше.",
-  "Музика гучна, а темп — повільний.",
-  "Додому — разом, за кермо — тільки сочок.",
-  "Найкращий тост — той, що не повторюється двічі поспіль.",
-] as const;
 
 // Log button: the plain label on a first visit (so it is obvious where to tap), then these rotate.
 export const LOG_LABEL_CLEAR = DICT.logBtn;

@@ -2,22 +2,16 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { breakdownByDay, breakdownByKind, pureAlcoholMl, type MiniDrink } from "@/lib/breakdown";
-import { fmtUnits, kindTint, unitWord, type KindMap } from "@/lib/kinds";
+import { fmtUnits, unitWord } from "@/lib/kinds";
 import { useT } from "@/lib/i18n";
 import { Avatar } from "./Avatar";
-import { DrinkIcon } from "./DrinkIcon";
 
-type Tab = "drinks" | "days";
-
-// Profile: who you are, how much you've had, a breakdown (by drink / by day), and edit name + photo.
+// Who you are and your score, with inline editing of name and photo. (The breakdown lives in its own tab.)
 export function ProfileCard({
   name,
   avatarUrl,
   rankText,
   units,
-  drinks,
-  kinds,
   onSaveName,
   onPickPhoto,
   onRemovePhoto,
@@ -26,8 +20,6 @@ export function ProfileCard({
   avatarUrl: string | null;
   rankText: string;
   units: number;
-  drinks: MiniDrink[];
-  kinds: KindMap;
   onSaveName: (name: string) => Promise<boolean>;
   onPickPhoto: (file: File) => Promise<void>;
   onRemovePhoto: () => Promise<void>;
@@ -37,14 +29,6 @@ export function ProfileCard({
   const [draft, setDraft] = useState(name);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<Tab>("drinks");
-
-  const slices = breakdownByKind(drinks, kinds);
-  const days = breakdownByDay(drinks, kinds);
-  const total = slices.reduce((s, x) => s + x.units, 0);
-  const maxDay = Math.max(0.25, ...days.map((d) => d.units));
-  const lastActive = days.reduce((acc, d, i) => (d.units > 0 ? i : acc), -1);
 
   function startEdit() {
     setDraft(name);
@@ -70,12 +54,12 @@ export function ProfileCard({
   }
 
   return (
-    <div className="panel p-4">
-      <div className="flex items-start gap-3">
-        <Avatar name={name} url={avatarUrl} size={56} />
+    <div className="px-1 pb-1 pt-0.5">
+      <div className="flex items-center gap-3">
+        <Avatar name={name} url={avatarUrl} size={48} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
-            <p className="truncate text-xl font-extrabold leading-tight">{name}</p>
+            <p className="truncate text-lg font-extrabold leading-tight">{name}</p>
             <button
               aria-label={t("editProfile")}
               aria-expanded={editing}
@@ -90,7 +74,7 @@ export function ProfileCard({
           <p className="text-sm text-white/65">{rankText}</p>
         </div>
         <div className="text-right">
-          <motion.p key={units} initial={{ scale: 1.25 }} animate={{ scale: 1 }} className="score text-4xl">
+          <motion.p key={units} initial={{ scale: 1.25 }} animate={{ scale: 1 }} className="score text-3xl">
             {fmtUnits(units)}
           </motion.p>
           <p className="text-xs text-white/60">{unitWord(units)}</p>
@@ -148,82 +132,6 @@ export function ProfileCard({
           </div>
           {error && <p className="text-sm font-semibold text-red-300">{error}</p>}
         </div>
-      )}
-
-      {total > 0 ? (
-        <div className="mt-3">
-          {/* The whole night at a glance: one bar, one colour per drink. */}
-          <div className="flex h-2.5 gap-px overflow-hidden rounded-full bg-white/10" role="img" aria-label={t("breakdown")}>
-            {slices.map((s) => (
-              <span key={s.kind} style={{ width: `${(s.units / total) * 100}%`, background: kindTint(s.color) }} />
-            ))}
-          </div>
-          <button
-            onClick={() => setOpen(!open)}
-            aria-expanded={open}
-            className="mt-1 flex min-h-11 w-full items-center justify-between text-sm font-semibold text-white/70"
-          >
-            {t("breakdown")}
-            <svg viewBox="0 0 24 24" className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M6 9l6 6 6-6" />
-            </svg>
-          </button>
-
-          {open && (
-            <div className="flex flex-col gap-3 pb-1">
-              <div className="grid grid-cols-2 gap-1 rounded-[10px] bg-black/30 p-1" role="tablist">
-                {(["drinks", "days"] as const).map((x) => (
-                  <button
-                    key={x}
-                    role="tab"
-                    aria-selected={tab === x}
-                    onClick={() => setTab(x)}
-                    className={`min-h-9 rounded-lg text-sm font-semibold ${tab === x ? "bg-white/15 text-white" : "text-white/55"}`}
-                  >
-                    {x === "drinks" ? t("tabDrinks") : t("tabDays")}
-                  </button>
-                ))}
-              </div>
-
-              {tab === "drinks" ? (
-                <ul className="flex flex-col gap-2">
-                  {slices.map((s) => (
-                    <li key={s.kind} className="flex items-center gap-2.5 text-sm">
-                      <span style={{ color: kindTint(s.color) }}>
-                        <DrinkIcon name={s.icon} className="h-5 w-5" />
-                      </span>
-                      <span className="min-w-0 flex-1 truncate font-medium">{s.label}</span>
-                      <span className="text-white/60">{s.count}×</span>
-                      <span className="w-[5.5rem] text-right font-semibold tabular-nums">
-                        {fmtUnits(s.units)} <span className="text-xs font-medium text-white/60">{unitWord(s.units)}</span>
-                      </span>
-                      <span className="w-9 text-right text-xs tabular-nums text-white/55">{Math.round((s.units / total) * 100)}%</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="flex h-32 items-end justify-around gap-2">
-                  {days.map((d, i) => (
-                    <div key={d.key} className="flex h-full min-w-0 max-w-[56px] flex-1 flex-col items-center justify-end gap-1">
-                      <span className="text-xs font-semibold tabular-nums text-white/80">{d.units > 0 ? fmtUnits(d.units) : "–"}</span>
-                      <span
-                        className={`w-full rounded-t-md ${i === lastActive ? "bg-[#ffd34d]" : d.units > 0 ? "bg-white/35" : "bg-white/10"}`}
-                        style={{ height: `${d.units > 0 ? Math.max(6, (d.units / maxDay) * 72) : 3}px` }}
-                      />
-                      <span className="text-[11px] text-white/60">{d.label}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <p className="text-xs text-white/55">
-                {t("pureAlcohol", { n: pureAlcoholMl(total) })}
-              </p>
-            </div>
-          )}
-        </div>
-      ) : (
-        <p className="note mt-3">{t("noDrinksYet")}</p>
       )}
     </div>
   );

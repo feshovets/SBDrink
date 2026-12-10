@@ -10,9 +10,10 @@ import { setDemoProfile, useDemoProfile } from "@/lib/demoProfile";
 import { useKinds } from "@/lib/useKinds";
 import { squareJpeg } from "@/lib/image";
 import { hasSupabase } from "@/lib/supabase";
-import { TIPS, useT } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { TOKEN_KEY } from "@/lib/token";
 import { ProfileCard } from "./ProfileCard";
+import { Breakdown } from "./Breakdown";
 import { Lights } from "./Lights";
 import { SiteHeader } from "./SiteHeader";
 import { DrinkIcon } from "./DrinkIcon";
@@ -34,9 +35,11 @@ const blobToDataUrl = (blob: Blob) =>
     r.readAsDataURL(blob);
   });
 
-// Logging is a three-step flow so nobody double-logs by accident:
-//   pick a drink -> pick a serving size -> confirmation with a big "undo".
-type Step = "pick" | "measure" | "done";
+// Logging: tap the serving size on a drink card -> confirmation with a big "undo". One tap to log, and
+// nobody double-logs by accident: every new screen ignores taps for a moment, a request in flight blocks
+// a second one, and the same drink is locked for a while after it is logged.
+type Step = "pick" | "done";
+type View = "drinks" | "chart";
 type Last = { kind: string; label: string; measure: string; units: number };
 
 const LOCK_MS = 15_000; // the same drink can't be logged again right away
@@ -69,13 +72,11 @@ export function PlayerView({
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<Step>("pick");
-  const [selected, setSelected] = useState<KindDef | null>(null);
+  const [view, setView] = useState<View>("drinks");
   const [armed, setArmed] = useState(true);
   const [last, setLast] = useState<Last | null>(memory.last);
   const [locks, setLocks] = useState<Record<string, number>>(memory.locks);
   const [clock, setClock] = useState(() => Date.now());
-  // A fixed first tip on the server-rendered page; random inside the (client-only) sheet.
-  const [tip, setTip] = useState(() => (embedded ? Math.floor(Math.random() * TIPS.length) : 0));
   const inflight = useRef(false);
 
   // Demo: everything comes from the shared mock data, so the cabinet and the board always agree.
@@ -147,16 +148,8 @@ export function PlayerView({
     setTimeout(() => setArmed(true), ARM_MS);
   }
 
-  function choose(k: KindDef) {
-    if (!armed || busy || locked(k.kind)) return;
-    setSelected(k);
-    setStep("measure");
-    arm();
-  }
-
-  async function logMeasure(m: Measure) {
-    const k = selected;
-    if (!k || !armed || inflight.current) return;
+  async function logMeasure(k: KindDef, m: Measure) {
+    if (!armed || inflight.current || locked(k.kind)) return;
     inflight.current = true;
     setBusy(true);
     try {
@@ -182,7 +175,6 @@ export function PlayerView({
       setLocks(memory.locks);
       setClock(now);
       setTimeout(() => setClock(Date.now()), LOCK_MS + 50);
-      setTip((i) => (i + 1) % TIPS.length);
       setMsg("");
       setStep("done");
       arm();
@@ -217,7 +209,6 @@ export function PlayerView({
       }
       memory.last = null;
       setLast(null);
-      setSelected(null);
       setStep("pick");
       arm();
       setMsg(t("undone"));
@@ -233,7 +224,6 @@ export function PlayerView({
     if (onDone) onDone();
     else {
       setStep("pick");
-      setSelected(null);
       arm();
     }
   }
@@ -320,21 +310,29 @@ export function PlayerView({
           avatarUrl={me.player.avatar_url}
           rankText={me.rank > 0 ? t("rank", { r: me.rank, n: me.total }) : t("noDrinksYet")}
           units={me.units}
-          drinks={me.drinks}
-          kinds={byId}
           onSaveName={saveName}
           onPickPhoto={changePhoto}
           onRemovePhoto={removePhoto}
         />
 
-        {step !== "measure" && (
-          <p key={tip} className="tip px-1">
-            {TIPS[tip]}
-          </p>
-        )}
+        <div className="grid grid-cols-2 gap-1 rounded-[10px] bg-black/30 p-1" role="tablist">
+          {(["drinks", "chart"] as const).map((v) => (
+            <button
+              key={v}
+              role="tab"
+              aria-selected={view === v}
+              onClick={() => setView(v)}
+              className={`min-h-10 rounded-lg text-sm font-bold ${view === v ? "bg-white/15 text-white" : "text-white/55"}`}
+            >
+              {v === "drinks" ? t("tabPanel") : t("tabChart")}
+            </button>
+          ))}
+        </div>
+
+        {view === "chart" && <Breakdown drinks={me.drinks} kinds={byId} />}
 
         {/* Undo is always visible right after a log, at the top, not buried under the drinks. */}
-        {step === "pick" && last && (
+        {view === "drinks" && step === "pick" && last && (
           <div className="flex items-center gap-3 rounded-[10px] border border-white/15 bg-white/5 py-2 pl-3 pr-2">
             <p className="min-w-0 flex-1 truncate text-sm text-white/80">
               {t("justLogged")}: <b className="font-semibold text-white">{last.label}</b> · {last.measure}
@@ -349,82 +347,55 @@ export function PlayerView({
           </div>
         )}
 
-        {step === "pick" && (
-          <>
-            <p className="section-label">{t("tapHint")}</p>
-            <div className="grid grid-cols-2 gap-3">
-              {kinds.map((k) => {
-                const isLocked = locked(k.kind);
-                return (
-                  <motion.button
-                    key={k.kind}
-                    whileTap={{ scale: 0.95 }}
-                    disabled={busy || !armed || isLocked}
-                    onClick={() => choose(k)}
-                    style={kindTileStyle(k.color)}
-                    className="relative min-h-[104px] overflow-hidden rounded-[10px] border-2 border-white/35 p-4 text-left shadow-[0_6px_0_rgba(0,0,0,0.6),inset_0_2px_0_rgba(255,255,255,0.3)] disabled:opacity-60 [&:last-child:nth-child(odd)]:col-span-2"
-                  >
-                    <DrinkIcon name={k.icon} className="h-9 w-9" />
-                    <span className="mt-2 block text-lg font-extrabold leading-tight drop-shadow">{k.label}</span>
-                    <span className="block text-xs font-semibold opacity-90">
-                      {k.measures.map((m) => m.label).join(" · ")}
-                    </span>
-                    {isLocked && (
-                      <span className="absolute inset-0 flex items-center justify-center bg-[#1c0f09]/85 text-sm font-bold text-white">
-                        ✓ {t("justLogged")}
-                      </span>
-                    )}
-                  </motion.button>
-                );
-              })}
-            </div>
-          </>
-        )}
-
-        {step === "measure" && selected && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-3">
-            <div
-              className="flex items-center gap-3 rounded-[10px] border-2 border-white/35 p-3"
-              style={kindTileStyle(selected.color)}
-            >
-              <DrinkIcon name={selected.icon} className="h-9 w-9" />
-              <p className="text-xl font-extrabold">{selected.label}</p>
-            </div>
-            <p className="section-label">{t("pickMeasure")}</p>
-            {selected.measures.map((m) => {
-              const u = unitsFor(selected, m.ml);
+        {view === "drinks" && step === "pick" && (
+          <div className="grid grid-cols-2 gap-3">
+            {kinds.map((k) => {
+              const isLocked = locked(k.kind);
+              const style = kindTileStyle(k.color);
+              const onDark = style.color === "#fff";
               return (
-                <motion.button
-                  key={m.ml}
-                  whileTap={{ scale: 0.97 }}
-                  disabled={!armed || busy}
-                  onClick={() => logMeasure(m)}
-                  style={kindTileStyle(selected.color)}
-                  className="flex min-h-16 items-center justify-between rounded-[10px] border-2 border-white/35 px-4 py-3 text-left shadow-[0_6px_0_rgba(0,0,0,0.6),inset_0_2px_0_rgba(255,255,255,0.3)] disabled:opacity-50"
+                <div
+                  key={k.kind}
+                  style={style}
+                  className="relative flex flex-col gap-2 overflow-hidden rounded-[10px] border-2 border-white/35 p-2.5 min-[340px]:p-3 shadow-[0_6px_0_rgba(0,0,0,0.6),inset_0_2px_0_rgba(255,255,255,0.3)] [&:last-child:nth-child(odd)]:col-span-2"
                 >
-                  <span className="text-xl font-extrabold">{m.label}</span>
-                  <span className="text-right text-sm font-semibold leading-tight">
-                    <span className="block text-base font-extrabold">+{fmtUnits(u)}</span>
-                    {unitWord(u)}
-                  </span>
-                </motion.button>
+                  <div className="flex items-center gap-1.5">
+                    <DrinkIcon name={k.icon} className="h-5 w-5 shrink-0 min-[380px]:h-6 min-[380px]:w-6" />
+                    <span className="min-w-0 truncate text-[13px] font-extrabold leading-tight drop-shadow min-[340px]:text-sm min-[380px]:text-base">
+                      {k.label}
+                    </span>
+                  </div>
+                  {/* One tap logs the serving you pick: no extra screen to go through. */}
+                  <div className="grid auto-cols-fr grid-flow-col gap-2">
+                    {k.measures.map((m) => (
+                      <motion.button
+                        key={m.ml}
+                        whileTap={{ scale: 0.93 }}
+                        aria-label={`${k.label}, ${m.label}`}
+                        disabled={busy || !armed || isLocked}
+                        onClick={() => logMeasure(k, m)}
+                        className={`min-h-11 rounded-lg border px-1 text-[13px] font-bold disabled:opacity-60 ${
+                          onDark
+                            ? "border-white/40 bg-black/30 text-white active:bg-black/50"
+                            : "border-black/30 bg-white/40 text-[#1f1008] active:bg-white/60"
+                        }`}
+                      >
+                        {m.label}
+                      </motion.button>
+                    ))}
+                  </div>
+                  {isLocked && (
+                    <span className="absolute inset-0 flex items-center justify-center bg-[#1c0f09]/85 text-sm font-bold text-white">
+                      ✓ {t("justLogged")}
+                    </span>
+                  )}
+                </div>
               );
             })}
-            <p className="note px-1">{t("unitDef")}</p>
-            <button
-              onClick={() => {
-                setStep("pick");
-                setSelected(null);
-                arm();
-              }}
-              className="btn-game min-h-12 p-3"
-            >
-              {t("back")}
-            </button>
-          </motion.div>
+          </div>
         )}
 
-        {step === "done" && last && (
+        {view === "drinks" && step === "done" && last && (
           <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col gap-3">
             <div className="panel flex flex-col items-center gap-1 px-4 py-6 text-center">
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#1f8a5b] text-3xl text-white">✓</span>
@@ -459,7 +430,7 @@ export function PlayerView({
           {msg}
         </p>
 
-        {!embedded && step === "pick" && (
+        {!embedded && view === "drinks" && step === "pick" && (
           <div className="flex flex-col gap-3">
             <button onClick={undo} disabled={busy} className="btn-game min-h-12 p-3 disabled:opacity-60">
               {t("undo")}
