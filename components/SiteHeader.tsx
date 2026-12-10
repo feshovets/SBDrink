@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
 import { hasSupabase } from "@/lib/supabase";
+import { TOKEN_KEY } from "@/lib/token";
+import { useTelegram } from "@/lib/telegram/client";
 import { triggerGlow, useGlow } from "@/lib/lightsGlow";
 import { useT } from "@/lib/i18n";
 import { Brand } from "./Brand";
@@ -12,26 +14,55 @@ import { Brand } from "./Brand";
 export function SiteHeader() {
   const t = useT();
   const path = usePathname();
-  const router = useRouter();
-  // Hidden admin entry: hold the logo and a bookmark slides in from the right; tap it to open admin.
-  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Hidden admin entry: hold the logo ~2 s. The server times the hold itself (start -> claim) and only then
+  // hands out a one-time key; a bookmark slides in from the right and tapping it redeems the key.
+  const tg = useTelegram();
+  const hold = useRef<ReturnType<typeof setTimeout>[]>([]);
   const held = useRef(false);
+  const startKey = useRef<string | null>(null);
+  const ticket = useRef<string | null>(null);
   const [tab, setTab] = useState(false);
   useEffect(() => {
     if (!tab) return;
     const id = setTimeout(() => setTab(false), 4000);
     return () => clearTimeout(id);
   }, [tab]);
+  const identity = () => {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    let token: string | null = null;
+    try {
+      token = localStorage.getItem(TOKEN_KEY);
+    } catch {}
+    if (tg.initData) headers.Authorization = `tma ${tg.initData}`;
+    return { headers, token };
+  };
+  const call = async (body: Record<string, unknown>) => {
+    const { headers, token } = identity();
+    const r = await fetch("/api/admin-key", { method: "POST", headers, body: JSON.stringify({ ...body, token }) });
+    return r.ok ? ((await r.json()) as { start?: string; key?: string }) : null;
+  };
   const startHold = () => {
     held.current = false;
-    hold.current = setTimeout(() => {
-      held.current = true;
-      setTab(true); // a bookmark slides in from the right edge; you have to catch it
-    }, 2000);
+    startKey.current = null;
+    // A quick tap (the tree gag) never reaches the server; the clock starts after a short press.
+    hold.current = [
+      setTimeout(async () => {
+        startKey.current = (await call({ phase: "start" }))?.start ?? null;
+      }, 350),
+      setTimeout(async () => {
+        held.current = true;
+        if (!startKey.current) return;
+        const key = (await call({ phase: "claim", start: startKey.current }))?.key;
+        if (key) {
+          ticket.current = key;
+          setTab(true);
+        }
+      }, 2000),
+    ];
   };
   const endHold = () => {
-    if (hold.current) clearTimeout(hold.current);
-    hold.current = null;
+    hold.current.forEach(clearTimeout);
+    hold.current = [];
   };
   const tree = useAnimationControls();
   const glow = useGlow();
@@ -90,9 +121,14 @@ export function SiteHeader() {
         {tab && (
           <motion.button
             key="admin-tab"
-            onClick={() => {
+            onClick={async () => {
               setTab(false);
-              router.push("/admin");
+              try {
+                const key = ticket.current;
+                ticket.current = null;
+                // Plain navigation: the server swaps the one-time key for a cookie and redirects to /admin.
+                if (key) window.location.assign(new URL(`/api/admin-enter?k=${encodeURIComponent(key)}`, window.location.origin).href);
+              } catch {}
             }}
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
