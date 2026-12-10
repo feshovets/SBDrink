@@ -1,8 +1,7 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef } from "react";
+import { Fragment, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { fireConfetti } from "@/lib/confetti";
 import { useBoard } from "@/lib/useBoard";
 import { useKinds } from "@/lib/useKinds";
 import { computeRows, computeTotals } from "@/lib/stats";
@@ -11,6 +10,7 @@ import { fmtUnits, kindTint, unitWord, type KindDef } from "@/lib/kinds";
 import { Avatar } from "./Avatar";
 import { SiteHeader } from "./SiteHeader";
 import { LogSheet } from "./LogSheet";
+import { Lights } from "./Lights";
 import { TopKinds } from "./TopKinds";
 import { DrinkIcon } from "./DrinkIcon";
 
@@ -18,8 +18,6 @@ import { DrinkIcon } from "./DrinkIcon";
 const measureOf = (k: KindDef, ml?: number | null) =>
   k.measures.length > 1 ? k.measures.find((m) => m.ml === ml)?.label : undefined;
 
-const MILESTONE = 25; // a little confetti burst every 25 drinks
-const XMAS = ["#e32b2b", "#1f8a5b", "#ffd34d", "#ffffff", "#e45a1f"];
 
 export function Leaderboard() {
   const { kinds, byId } = useKinds();
@@ -34,25 +32,6 @@ export function Leaderboard() {
   const ranks = useMemo(() => drinkers.map((r) => drinkers.findIndex((x) => x.units === r.units) + 1), [drinkers]);
   const names = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
 
-  const lastMilestone = useRef<number | null>(null);
-  const leader = useRef<string | null>(null);
-
-  useEffect(() => {
-    const m = Math.floor(totals.drinks / MILESTONE);
-    if (lastMilestone.current !== null && m > lastMilestone.current) {
-      fireConfetti({ particleCount: 160, spread: 90, origin: { y: 0.3 }, colors: XMAS });
-    }
-    lastMilestone.current = m;
-  }, [totals.drinks]);
-
-  useEffect(() => {
-    const top = drinkers[0]?.player.id ?? null;
-    if (leader.current && top && top !== leader.current) {
-      fireConfetti({ particleCount: 80, spread: 60, origin: { y: 0.5 }, colors: XMAS });
-    }
-    if (top) leader.current = top;
-  }, [drinkers]);
-
   function ago(iso: string) {
     if (!now) return "";
     const min = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
@@ -64,7 +43,7 @@ export function Leaderboard() {
 
   return (
     <>
-      <div className="lights-strip" />
+      <Lights />
       <main className="mx-auto flex min-h-screen w-full max-w-[1200px] flex-col gap-6 px-4 pb-32 pt-4 md:gap-8 md:px-10 md:pb-10 md:pt-6">
         <SiteHeader />
 

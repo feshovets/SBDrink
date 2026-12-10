@@ -1,4 +1,4 @@
-// Pure-CSS snowfall. Positions are fixed (not random) so SSR and client markup match.
+// Pure-CSS snowfall behind the page. Positions are fixed (not random) so SSR and client markup match.
 const FLAKES = Array.from({ length: 28 }, (_, i) => ({
   left: (i * 37) % 100,
   size: 3 + ((i * 5) % 5),

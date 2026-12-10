@@ -167,26 +167,46 @@ main {
   border-radius: var(--radius-card);
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
 }
-/* Christmas lights garland */
+/* Christmas lights garland: real bulbs (see components/Lights.tsx) so each can glow on its own */
 .lights-strip {
   position: relative;
   z-index: 2;
+  display: flex;
   height: 22px;
+  overflow: hidden;
   border-bottom: 3px solid var(--sb-black);
   background-color: #0d0603;
-  background-image:
-    radial-gradient(circle at 50% 55%, var(--xmas-red) 0 5px, transparent 6px),
-    radial-gradient(circle at 50% 55%, var(--gold) 0 5px, transparent 6px),
-    radial-gradient(circle at 50% 55%, var(--xmas-green) 0 5px, transparent 6px),
-    radial-gradient(circle at 50% 55%, var(--sb-orange) 0 5px, transparent 6px);
-  background-size: 120px 22px;
-  background-position: 0 0, 30px 0, 60px 0, 90px 0;
-  background-repeat: repeat-x;
-  animation: twinkle 2.4s ease-in-out infinite;
 }
-@keyframes twinkle {
-  0%, 100% { filter: brightness(1.15) saturate(1.1); }
-  50% { filter: brightness(0.7) saturate(0.9); }
+.bulb {
+  flex: 0 0 30px;
+  height: 22px;
+  background: radial-gradient(circle at 50% 55%, var(--c) 0 5px, transparent 6px);
+  animation: bulb-idle var(--idle) ease-in-out var(--idle-delay) infinite;
+}
+@keyframes bulb-idle {
+  0%, 100% { filter: brightness(0.78) saturate(0.95); }
+  50% { filter: brightness(1.1) saturate(1.1); }
+}
+/* After a tap on the logo: every bulb flares a few times, each starting at its own random moment. */
+.lights-party .bulb {
+  animation:
+    bulb-idle var(--idle) ease-in-out var(--idle-delay) infinite,
+    bulb-flare 0.8s ease-in-out var(--flare-delay) 4;
+}
+@keyframes bulb-flare {
+  0%, 100% { filter: brightness(0.9); }
+  45% { filter: brightness(2.4) saturate(1.5) drop-shadow(0 0 5px var(--c)); }
+}
+
+/* The tree's ornaments pulse too (class is only set after a tap). */
+.orn-flare .orn {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: orn-flare 0.5s ease-in-out var(--orn-delay, 0s) 6;
+}
+@keyframes orn-flare {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.9); filter: brightness(1.8) drop-shadow(0 0 1.5px #fff); }
 }
 
 .row-card {
@@ -292,5 +312,5 @@ label:has(:focus-visible) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .snowflake, .lights-strip, .dot, .xp-pop, .row-leader, .tip { animation: none; }
+  .snowflake, .bulb, .lights-party .bulb, .orn-flare .orn, .dot, .xp-pop, .row-leader, .tip { animation: none; }
 }

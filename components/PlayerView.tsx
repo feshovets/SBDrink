@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { fireConfetti } from "@/lib/confetti";
 import { fmtUnits, kindTileStyle, unitWord, unitsFor, type KindDef, type Measure } from "@/lib/kinds";
 import type { MiniDrink } from "@/lib/breakdown";
 import { computeRows } from "@/lib/stats";
@@ -14,6 +13,7 @@ import { hasSupabase } from "@/lib/supabase";
 import { TIPS, useT } from "@/lib/i18n";
 import { TOKEN_KEY } from "@/lib/token";
 import { ProfileCard } from "./ProfileCard";
+import { Lights } from "./Lights";
 import { SiteHeader } from "./SiteHeader";
 import { DrinkIcon } from "./DrinkIcon";
 
@@ -154,11 +154,10 @@ export function PlayerView({
     arm();
   }
 
-  async function logMeasure(m: Measure, e: React.MouseEvent<HTMLButtonElement>) {
+  async function logMeasure(m: Measure) {
     const k = selected;
     if (!k || !armed || inflight.current) return;
     inflight.current = true;
-    const rect = e.currentTarget.getBoundingClientRect();
     setBusy(true);
     try {
       const r = demo
@@ -189,16 +188,6 @@ export function PlayerView({
       arm();
       if (demo) mockAddMyDrink(k.kind, m.ml);
       navigator.vibrate?.(40);
-      fireConfetti({
-        particleCount: 45,
-        spread: 70,
-        scalar: 0.8,
-        origin: {
-          x: (rect.left + rect.width / 2) / window.innerWidth,
-          y: (rect.top + rect.height / 2) / window.innerHeight,
-        },
-        colors: [k.color, "#e32b2b", "#1f8a5b", "#ffd34d", "#ffffff"],
-      });
     } finally {
       setBusy(false);
       inflight.current = false;
@@ -313,7 +302,7 @@ export function PlayerView({
 
   return (
     <Shell className={shell}>
-      {!embedded && <div className="lights-strip" />}
+      {!embedded && <Lights />}
       <div
         className={`mx-auto flex max-w-md flex-col gap-4 ${
           embedded ? "" : "px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-4"
@@ -409,7 +398,7 @@ export function PlayerView({
                   key={m.ml}
                   whileTap={{ scale: 0.97 }}
                   disabled={!armed || busy}
-                  onClick={(e) => logMeasure(m, e)}
+                  onClick={() => logMeasure(m)}
                   style={kindTileStyle(selected.color)}
                   className="flex min-h-16 items-center justify-between rounded-[10px] border-2 border-white/35 px-4 py-3 text-left shadow-[0_6px_0_rgba(0,0,0,0.6),inset_0_2px_0_rgba(255,255,255,0.3)] disabled:opacity-50"
                 >

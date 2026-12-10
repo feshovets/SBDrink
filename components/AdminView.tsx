@@ -6,6 +6,7 @@ import { getBrowserClient, hasSupabase } from "@/lib/supabase";
 import { useKinds } from "@/lib/useKinds";
 import { KindsEditor } from "./KindsEditor";
 import { SiteHeader } from "./SiteHeader";
+import { Lights } from "./Lights";
 import { DrinkIcon } from "./DrinkIcon";
 import { squareJpeg } from "@/lib/image";
 import { useT } from "@/lib/i18n";
@@ -69,7 +70,7 @@ export function AdminView() {
   if (!hasSupabase) {
     return (
       <>
-      <div className="lights-strip" />
+      <Lights />
       <main className="mx-auto w-full max-w-2xl px-4 py-6">
         <div className="mb-5"><SiteHeader /></div>
         <p className="section-label">{t("adminLabel")}</p>
@@ -135,7 +136,7 @@ export function AdminView() {
   if (!session) {
     return (
       <>
-      <div className="lights-strip" />
+      <Lights />
       <main className="mx-auto w-full max-w-sm px-4 py-6">
         <div className="mb-5"><SiteHeader /></div>
         <p className="section-label">{t("adminLabel")}</p>
@@ -155,7 +156,7 @@ export function AdminView() {
 
   return (
     <>
-    <div className="lights-strip" />
+    <Lights />
     <main className="mx-auto w-full max-w-3xl px-4 py-6">
       <div className="mb-5"><SiteHeader /></div>
         <p className="section-label">{t("adminLabel")}</p>
