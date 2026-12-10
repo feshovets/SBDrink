@@ -9,7 +9,7 @@ import { useTelegram } from "@/lib/telegram/client";
 import { LOG_LABELS_FUN, LOG_LABEL_CLEAR, useT } from "@/lib/i18n";
 import { PlayerView } from "./PlayerView";
 import { SizeSwitch } from "./SizeSwitch";
-import { resetPortion } from "@/lib/portion";
+import { resetPortion, useChartOpen } from "@/lib/portion";
 
 const noop = () => () => {};
 
@@ -97,6 +97,7 @@ export function LogSheet() {
     resetPortion(); // M by default every time the drawer opens
     setOpen(true);
   };
+  const chartOpen = useChartOpen();
   const close = () => {
     setOpen(false);
     markUsedAndReroll();
@@ -225,9 +226,11 @@ export function LogSheet() {
                 <LogContent onDone={close} />
                 </div>
                 {/* Pinned footer, independent of the cards: the serving size for every drink. */}
-                <div className="shrink-0 border-t border-white/10 bg-[#1c0f09] px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-                  <SizeSwitch />
-                </div>
+                {!chartOpen && (
+                  <div className="shrink-0 border-t border-white/10 bg-[#1c0f09] px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                    <SizeSwitch />
+                  </div>
+                )}
                 </motion.div>
               </motion.div>
             )}

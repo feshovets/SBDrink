@@ -149,6 +149,10 @@ export function unitsFor(k: Pick<KindDef, "abv" | "alcohol">, ml: number) {
 // A drink logged without an explicit volume (older data, admin +/-) counts as its largest serving.
 export const defaultMl = (k: Pick<KindDef, "measures">) => Math.max(...k.measures.map((m) => m.ml));
 
+// Spirits are served in чарки; beer, wine and the like are served (and shown) in ml / litres, never in чарки.
+export const usesShots = (k: Pick<KindDef, "measures">) => k.measures.some((m) => /чарк/i.test(m.label));
+export const fmtVolume = (ml: number) => (ml >= 1000 ? `${parseFloat((ml / 1000).toFixed(2))} л` : `${Math.round(ml)} мл`);
+
 export const round2 = (n: number) => Math.round(n * 100) / 100;
 export const fmtUnits = (n: number) => {
   const r = round2(n);

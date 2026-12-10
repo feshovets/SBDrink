@@ -16,7 +16,10 @@ function set(next: number) {
 }
 
 export const setPortionIndex = (i: number) => set(i);
-export const resetPortion = () => set(DEFAULT_INDEX);
+export const resetPortion = () => {
+  set(DEFAULT_INDEX);
+  setChartOpen(false);
+};
 
 export function usePortionIndex() {
   return useSyncExternalStore(
@@ -38,4 +41,25 @@ export const portionCount = (kinds: KindDef[]) => Math.min(3, Math.max(2, ...kin
 export function measureFor(k: KindDef, pick: number, count: number) {
   const sorted = [...k.measures].sort((a, b) => a.ml - b.ml);
   return sorted[Math.min(Math.min(pick, count - 1), sorted.length - 1)];
+}
+
+// Whether the drawer is showing the stats view (the size switch means nothing there, so its footer hides).
+let chart = false;
+const chartListeners = new Set<() => void>();
+export function setChartOpen(next: boolean) {
+  if (next === chart) return;
+  chart = next;
+  chartListeners.forEach((l) => l());
+}
+export function useChartOpen() {
+  return useSyncExternalStore(
+    (cb) => {
+      chartListeners.add(cb);
+      return () => {
+        chartListeners.delete(cb);
+      };
+    },
+    () => chart,
+    () => false,
+  );
 }

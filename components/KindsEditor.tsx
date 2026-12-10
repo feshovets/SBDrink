@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ICON_NAMES, fmtUnits, kindTint, newKind, unitWord, unitsFor, type KindDef, type Measure } from "@/lib/kinds";
+import { ICON_NAMES, fmtUnits, kindTint, newKind, unitWord, unitsFor, usesShots, type KindDef, type Measure } from "@/lib/kinds";
 import { DrinkIcon } from "./DrinkIcon";
 import { useKinds } from "@/lib/useKinds";
 import { useT } from "@/lib/i18n";
@@ -135,7 +135,7 @@ export function KindsEditor() {
                     onChange={(e) => patchMeasure(i, j, { ml: num(e.target.value) })}
                   />
                   <span className="w-14 shrink-0 text-right text-[11px] leading-tight text-white/70">
-                    {fmtUnits(u)} {unitWord(u)}
+                    {usesShots(k) ? `${fmtUnits(u)} ${unitWord(u)}` : ""}
                   </span>
                   {k.measures.length > 1 && (
                     <button

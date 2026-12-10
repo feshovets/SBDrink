@@ -1,81 +1,101 @@
 "use client";
 
 import { useState } from "react";
-import { breakdownByDay, breakdownByKind, pureAlcoholMl, type MiniDrink } from "@/lib/breakdown";
-import { fmtUnits, kindTint, unitWord, type KindMap } from "@/lib/kinds";
+import { breakdownByKind, pureAlcoholMl, type MiniDrink } from "@/lib/breakdown";
+import { fmtUnits, fmtVolume, kindTint, unitWord, type KindMap } from "@/lib/kinds";
+import { liverFact } from "@/lib/science";
 import { useT } from "@/lib/i18n";
 import { DrinkIcon } from "./DrinkIcon";
 
-type View = "drinks" | "days";
+const VISIBLE = 5;
 
-// The "Графік" tab: one stacked bar, then the intake by drink or by day.
+// The stats view, as a small "your night" recap: the favourite drink first, the split as proof, the liver joke
+// as the punchline, and the unit maths tucked away behind a tap.
 export function Breakdown({ drinks, kinds }: { drinks: MiniDrink[]; kinds: KindMap }) {
   const t = useT();
-  const [view, setView] = useState<View>("drinks");
+  const [all, setAll] = useState(false);
+  const [how, setHow] = useState(false);
   const slices = breakdownByKind(drinks, kinds);
-  const days = breakdownByDay(drinks, kinds);
   const total = slices.reduce((s, x) => s + x.units, 0);
-  const maxDay = Math.max(0.25, ...days.map((d) => d.units));
-  const lastActive = days.reduce((acc, d, i) => (d.units > 0 ? i : acc), -1);
 
-  if (total <= 0) return <p className="note px-1 py-6 text-center">{t("noDrinksYet")}</p>;
+  if (total <= 0) return <p className="note px-1 py-10 text-center">{t("noDrinksYet")}</p>;
+
+  const top = slices[0];
+  const shown = all ? slices : slices.slice(0, VISIBLE);
+  const hidden = slices.length - VISIBLE;
+  const fact = liverFact(total);
+  const [before, after] = fact.text.split(fact.dur);
 
   return (
-    <div className="panel flex flex-col gap-3 p-4">
-      <div className="flex h-2.5 gap-px overflow-hidden rounded-full bg-white/10" role="img" aria-label={t("breakdown")}>
-        {slices.map((s) => (
-          <span key={s.kind} style={{ width: `${(s.units / total) * 100}%`, background: kindTint(s.color) }} />
-        ))}
+    <div className="flex flex-col gap-4 pt-1">
+      {/* Headline: the favourite (or the only drink so far). */}
+      <div className="px-0.5">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-white/50">
+          {slices.length > 1 ? t("topPick") : t("onlyPick")}
+        </p>
+        <p className="mt-1.5 flex items-center gap-2.5 text-xl font-bold text-[#f4ece6]">
+          <span style={{ color: kindTint(top.color) }}>
+            <DrinkIcon name={top.icon} className="h-6 w-6" />
+          </span>
+          <span className="min-w-0 truncate">{top.label}</span>
+          <span className="shrink-0 text-base font-semibold text-white/60">· {top.count}×</span>
+        </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-1 rounded-[10px] bg-black/30 p-1" role="tablist">
-        {(["drinks", "days"] as const).map((x) => (
-          <button
-            key={x}
-            role="tab"
-            aria-selected={view === x}
-            onClick={() => setView(x)}
-            className={`min-h-9 rounded-lg text-sm font-semibold ${view === x ? "bg-white/15 text-white" : "text-white/55"}`}
-          >
-            {x === "drinks" ? t("tabDrinks") : t("tabDays")}
-          </button>
-        ))}
-      </div>
-
-      {view === "drinks" ? (
-        <ul className="flex flex-col gap-2">
+      <div className="rounded-[10px] border border-white/12 bg-[#241109] p-4 shadow-[0_3px_0_rgba(0,0,0,0.45)]">
+        <div className="flex h-2 gap-px overflow-hidden rounded-full bg-white/10" role="img" aria-label={t("breakdown")}>
           {slices.map((s) => (
-            <li key={s.kind} className="flex items-center gap-2.5 text-sm">
-              <span style={{ color: kindTint(s.color) }}>
+            <span key={s.kind} className="min-w-[3px]" style={{ width: `${(s.units / total) * 100}%`, background: kindTint(s.color) }} />
+          ))}
+        </div>
+
+        <ul className="mt-4 flex flex-col">
+          {shown.map((s, i) => (
+            <li key={s.kind} className="flex h-11 items-center gap-3 border-t border-white/[0.08] first:border-t-0 text-sm">
+              <span className="shrink-0" style={{ color: kindTint(s.color) }}>
                 <DrinkIcon name={s.icon} className="h-5 w-5" />
               </span>
-              <span className="min-w-0 flex-1 truncate font-medium">{s.label}</span>
-              <span className="text-white/60">{s.count}×</span>
-              <span className="w-[5.5rem] text-right font-semibold tabular-nums">
-                {fmtUnits(s.units)} <span className="text-xs font-medium text-white/60">{unitWord(s.units)}</span>
+              <span title={s.label} className={`min-w-0 flex-1 truncate ${i === 0 ? "font-semibold text-[#f4ece6]" : "text-[#f4ece6]/80"}`}>
+                {s.label}
               </span>
-              <span className="w-9 text-right text-xs tabular-nums text-white/55">{Math.round((s.units / total) * 100)}%</span>
+              <span className="shrink-0 font-medium tabular-nums text-[#f4ece6]">
+                {s.shots ? (
+                  <>
+                    {fmtUnits(s.units)} <span className="text-xs font-medium text-white/60">{unitWord(s.units)}</span>
+                  </>
+                ) : (
+                  fmtVolume(s.ml)
+                )}
+              </span>
             </li>
           ))}
         </ul>
-      ) : (
-        <div className="flex h-32 items-end justify-around gap-2">
-          {days.map((d, i) => (
-            <div key={d.key} className="flex h-full min-w-0 max-w-[56px] flex-1 flex-col items-center justify-end gap-1">
-              <span className="text-xs font-semibold tabular-nums text-white/80">{d.units > 0 ? fmtUnits(d.units) : "–"}</span>
-              <span
-                className={`w-full rounded-t-md ${i === lastActive ? "bg-[#ffd34d]" : d.units > 0 ? "bg-white/35" : "bg-white/10"}`}
-                style={{ height: `${d.units > 0 ? Math.max(6, (d.units / maxDay) * 72) : 3}px` }}
-              />
-              <span className="text-[11px] text-white/60">{d.label}</span>
-            </div>
-          ))}
-        </div>
-      )}
+        {hidden > 0 && (
+          <button onClick={() => setAll((v) => !v)} className="mt-2 min-h-9 text-xs font-semibold text-white/60 underline underline-offset-2">
+            {all ? t("lessRows") : t("moreRows", { n: hidden })}
+          </button>
+        )}
+      </div>
 
-      <p className="text-xs leading-snug text-white/55">
-        {t("pureAlcohol", { n: pureAlcoholMl(total) })} · {t("unitDef")}
-      </p>
+      <div className="rounded-[10px] border border-white/12 bg-[#241109] p-4 shadow-[0_3px_0_rgba(0,0,0,0.45)]">
+        <p className="text-[11px] font-semibold tracking-wider text-white/50">{t("scienceTitle")}</p>
+        <p className="mt-2 font-serif text-[15px] italic leading-relaxed text-[#f4ece6]/90">
+          {before}
+          <b className="font-semibold text-[#f4ece6]">{fact.dur}</b>
+          {after}
+        </p>
+      </div>
+
+      <div className="px-0.5 pb-4">
+        <button onClick={() => setHow((v) => !v)} aria-expanded={how} className="min-h-9 text-xs text-white/50 underline underline-offset-2">
+          {t("howWeCount")}
+        </button>
+        {how && (
+          <p className="mt-1 text-xs leading-relaxed text-white/55">
+            {t("pureAlcohol", { n: pureAlcoholMl(total) })} · {t("unitDef")}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

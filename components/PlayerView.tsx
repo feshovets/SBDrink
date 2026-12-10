@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { fmtUnits, kindTint, unitWord, unitsFor, type KindDef, type Measure } from "@/lib/kinds";
+import { fmtUnits, kindTint, unitWord, unitsFor, usesShots, type KindDef, type Measure } from "@/lib/kinds";
 import type { MiniDrink } from "@/lib/breakdown";
 import { computeRows } from "@/lib/stats";
 import { DEMO_ME_ID, DEMO_PLAYERS, mockAddMyDrink, mockRemoveMyLatest, useMockData } from "@/lib/mockStore";
@@ -15,7 +15,7 @@ import { TOKEN_KEY } from "@/lib/token";
 import { ProfileCard } from "./ProfileCard";
 import { Breakdown } from "./Breakdown";
 import { SizeSwitch } from "./SizeSwitch";
-import { measureFor, portionCount, usePortionIndex } from "@/lib/portion";
+import { measureFor, portionCount, setChartOpen, usePortionIndex } from "@/lib/portion";
 import { Lights } from "./Lights";
 import { SiteHeader } from "./SiteHeader";
 import { DrinkIcon } from "./DrinkIcon";
@@ -42,7 +42,7 @@ const blobToDataUrl = (blob: Blob) =>
 // a second one, and the same drink is locked for a while after it is logged.
 type Step = "pick" | "done";
 type View = "drinks" | "chart";
-type Last = { kind: string; label: string; measure: string; units: number };
+type Last = { kind: string; label: string; measure: string; units: number; shots: boolean };
 
 const LOCK_MS = 15_000; // the same drink can't be logged again right away
 const ARM_MS = 450; // buttons on a new screen ignore taps for a moment, so a double tap can't slip through
@@ -174,7 +174,7 @@ export function PlayerView({
       }
       const units = unitsFor(k, m.ml);
       const now = Date.now();
-      memory.last = { kind: k.kind, label: k.label, measure: m.label, units };
+      memory.last = { kind: k.kind, label: k.label, measure: m.label, units, shots: usesShots(k) };
       memory.locks = { ...memory.locks, [k.kind]: now + LOCK_MS };
       setLast(memory.last);
       setLocks(memory.locks);
@@ -319,7 +319,11 @@ export function PlayerView({
           onPickPhoto={changePhoto}
           onRemovePhoto={removePhoto}
           statsOpen={view === "chart"}
-          onToggleStats={() => setView((v) => (v === "chart" ? "drinks" : "chart"))}
+          onToggleStats={() => {
+            const next = view === "chart" ? "drinks" : "chart";
+            setView(next);
+            setChartOpen(next === "chart");
+          }}
         />
 
         {view === "chart" && <Breakdown drinks={me.drinks} kinds={byId} />}
@@ -401,7 +405,13 @@ export function PlayerView({
                 {last.label} · {last.measure}
               </p>
               <p className="score text-3xl text-gold">
-                +{fmtUnits(last.units)} <span className="text-base text-white/70">{unitWord(last.units)}</span>
+                {last.shots ? (
+                  <>
+                    +{fmtUnits(last.units)} <span className="text-base text-white/70">{unitWord(last.units)}</span>
+                  </>
+                ) : (
+                  <>+{last.measure}</>
+                )}
               </p>
             </div>
             <div className="grid grid-cols-2 gap-3">
