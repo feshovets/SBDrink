@@ -14,9 +14,7 @@ import { LogSheet } from "./LogSheet";
 import { TopKinds } from "./TopKinds";
 import { DrinkIcon } from "./DrinkIcon";
 
-const MILESTONE = 25;
-// One badge per row: the most notable one wins.
-const BADGE_ORDER = ["top", "fast", "water", "quiet"]; // a little confetti burst every 25 drinks
+const MILESTONE = 25; // a little confetti burst every 25 drinks
 const XMAS = ["#e32b2b", "#1f8a5b", "#ffd34d", "#ffffff", "#e45a1f"];
 
 export function Leaderboard() {
@@ -25,8 +23,11 @@ export function Leaderboard() {
   const t = useT();
   const totals = useMemo(() => computeTotals(drinks, byId), [drinks, byId]);
   const rows = useMemo(() => computeRows(players, drinks, now, byId), [players, drinks, now, byId]);
+  // People who haven't drunk are grouped at the bottom ("Команда сочків") instead of taking up rows.
+  const drinkers = useMemo(() => rows.filter((r) => r.units > 0), [rows]);
+  const sober = useMemo(() => rows.filter((r) => r.units <= 0), [rows]);
   // Ties share a rank (1, 1, 3); rows are already sorted by units.
-  const ranks = useMemo(() => rows.map((r) => rows.findIndex((x) => x.units === r.units) + 1), [rows]);
+  const ranks = useMemo(() => drinkers.map((r) => drinkers.findIndex((x) => x.units === r.units) + 1), [drinkers]);
   const names = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
 
   const lastMilestone = useRef<number | null>(null);
@@ -41,17 +42,20 @@ export function Leaderboard() {
   }, [totals.drinks]);
 
   useEffect(() => {
-    const top = rows[0]?.units ? rows[0].player.id : null;
+    const top = drinkers[0]?.player.id ?? null;
     if (leader.current && top && top !== leader.current) {
       fireConfetti({ particleCount: 80, spread: 60, origin: { y: 0.5 }, colors: XMAS });
     }
     if (top) leader.current = top;
-  }, [rows]);
+  }, [drinkers]);
 
   function ago(iso: string) {
     if (!now) return "";
-    const s = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 1000));
-    return s < 60 ? t("justNow") : t("minAgo", { n: Math.floor(s / 60) });
+    const min = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
+    if (min < 1) return t("justNow");
+    if (min < 60) return t("minAgo", { n: min });
+    if (min < 24 * 60) return t("hoursAgo", { n: Math.floor(min / 60) });
+    return t("daysAgo", { n: Math.floor(min / (24 * 60)) });
   }
 
   return (
@@ -73,23 +77,26 @@ export function Leaderboard() {
             <div className="mb-3 flex items-center gap-2.5">
               <h2 className="section-title">{t("board")}</h2>
               <span
-                aria-label={`${t("stat.people")}: ${players.length}`}
+                aria-label={`${t("stat.people")}: ${drinkers.length} / ${players.length}`}
                 className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[13px] font-semibold text-white/75"
               >
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
                   <circle cx="12" cy="8" r="4" />
                   <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
                 </svg>
-                {players.length}
+                {drinkers.length}/{players.length}
               </span>
             </div>
             {!ready && <p className="text-white/60">{t("syncing")}</p>}
-            {ready && rows.length === 0 && <p className="text-white/60">{t("empty")}</p>}
+            {ready && players.length === 0 && <p className="text-white/60">{t("empty")}</p>}
+            {ready && players.length > 0 && drinkers.length === 0 && (
+              <p className="rounded-[10px] bg-white/5 px-4 py-3 text-white/70">{t("noDrinkersYet")}</p>
+            )}
             <ul className="flex flex-col gap-2.5 md:gap-3">
-              {rows.map((r, i) => {
-                const leader = ranks[i] === 1 && r.units > 0;
-                const medal = r.units > 0 && ranks[i] <= 3;
-                const badge = BADGE_ORDER.find((b) => r.badges.includes(b));
+              {drinkers.map((r, i) => {
+                const leader = ranks[i] === 1;
+                const medal = ranks[i] <= 3;
+                const badge = r.badge;
                 return (
                   <Fragment key={r.player.id}>
                     {i === 3 && (
@@ -109,14 +116,14 @@ export function Leaderboard() {
                           medal ? `rank-${ranks[i]}` : "text-white/50"
                         }`}
                       >
-                        {r.units > 0 ? ranks[i] : "–"}
+                        {ranks[i]}
                       </span>
                       <Avatar name={r.player.name} url={r.player.avatar_url} size={i < 3 ? 48 : 40} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-base font-semibold md:text-lg">{r.player.name}</p>
                         {badge && (
                           <div className="mt-1.5">
-                            <span className={`badge ${badge === "top" ? "badge-gold" : ""}`}>{t(`badge.${badge}`)}</span>
+                            <span className={`badge ${leader ? "badge-gold" : ""}`}>{badge}</span>
                           </div>
                         )}
                       </div>
@@ -136,6 +143,25 @@ export function Leaderboard() {
                 );
               })}
             </ul>
+
+            {sober.length > 0 && (
+              <div className="mt-6">
+                <div className="mb-3 flex items-center gap-2.5">
+                  <h2 className="section-title">{t("soberTeam")}</h2>
+                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[13px] font-semibold text-white/75">
+                    {sober.length}
+                  </span>
+                </div>
+                <ul className="flex flex-wrap gap-1.5">
+                  {sober.map((r) => (
+                    <li key={r.player.id} className="chip flex items-center gap-2 py-1 pl-1 pr-3 text-[13px] font-medium text-white/80">
+                      <Avatar name={r.player.name} url={r.player.avatar_url} size={24} />
+                      {r.player.name}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </section>
 
           <aside className="min-w-0">

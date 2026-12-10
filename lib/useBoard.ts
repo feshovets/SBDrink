@@ -5,19 +5,31 @@ import { getBrowserClient, hasSupabase } from "./supabase";
 import type { KindDef } from "./kinds";
 import type { Drink, Player } from "./stats";
 
-const DEMO_PLAYERS: Player[] = ["Анна", "Марк", "Олена", "Дмитро", "Софія", "Тарас"].map(
-  (name, i) => ({ id: `demo-${i}`, name, avatar_url: null }),
-);
+// 20 people at the event, about half of them actually drinking (the first 10).
+const DEMO_PLAYERS: Player[] = [
+  "Анна", "Марк", "Олена", "Дмитро", "Софія", "Тарас", "Ірина", "Богдан", "Катерина", "Андрій",
+  "Оксана", "Максим", "Наталя", "Юрій", "Вікторія", "Олег", "Марина", "Роман", "Ярослав", "Леся",
+].map((name, i) => ({ id: `demo-${i}`, name, avatar_url: null }));
+const DEMO_DRINKERS = DEMO_PLAYERS.slice(0, 10);
 
-function demoDrink(kinds: KindDef[]): Drink {
+function demoDrink(kinds: KindDef[], at: number): Drink {
   const kind = kinds[Math.floor(Math.random() * kinds.length)].kind;
-  const player = DEMO_PLAYERS[Math.floor(Math.random() * DEMO_PLAYERS.length)];
+  const player = DEMO_DRINKERS[Math.floor(Math.random() * DEMO_DRINKERS.length)];
   return {
     id: crypto.randomUUID(),
     player_id: player.id,
     kind,
-    created_at: new Date().toISOString(),
+    created_at: new Date(at).toISOString(),
   };
+}
+
+// The demo plays a whole event (about 4 days: busy evenings, quiet gaps, nights) in a few real minutes.
+const MOCK_MAX_DRINKS = 120;
+function nextGap() {
+  const r = Math.random();
+  if (r < 0.7) return (3 + Math.random() * 9) * 60_000; // a round is on
+  if (r < 0.95) return (30 + Math.random() * 120) * 60_000; // a lull
+  return (360 + Math.random() * 240) * 60_000; // the night
 }
 
 export function useBoard(kinds: KindDef[]) {
@@ -29,6 +41,7 @@ export function useBoard(kinds: KindDef[]) {
   const [drinks, setDrinks] = useState<Drink[]>([]);
   const [ready, setReady] = useState(!hasSupabase);
   const [now, setNow] = useState(0);
+  const [simNow, setSimNow] = useState(0); // demo clock (mock mode only)
 
   useEffect(() => {
     const first = setTimeout(() => setNow(Date.now()), 0);
@@ -41,13 +54,34 @@ export function useBoard(kinds: KindDef[]) {
 
   useEffect(() => {
     if (!hasSupabase) {
-      const seed = setTimeout(() => setDrinks(Array.from({ length: 8 }, () => demoDrink(kindsRef.current))), 0);
-      const t = setInterval(() => setDrinks((d) => [demoDrink(kindsRef.current), ...d]), 4000);
+      const base = Date.now();
+      let clock = base;
+      let added = 0;
+      const seed = setTimeout(() => {
+        // newest first, spaced like the rest of the evening
+        let at = base;
+        setDrinks(
+          Array.from({ length: 8 }, () => {
+            const d = demoDrink(kindsRef.current, at);
+            at -= nextGap();
+            return d;
+          }),
+        );
+        setSimNow(base);
+      }, 0);
+      const t = setInterval(() => {
+        if (8 + added >= MOCK_MAX_DRINKS) return;
+        added++;
+        clock += nextGap();
+        const at = clock;
+        setSimNow(at);
+        setDrinks((d) => [demoDrink(kindsRef.current, at), ...d]);
+      }, 3000);
       // Drinks logged from the demo cabinet land on the board as the demo player.
       const onLog = (e: Event) => {
         const kind = (e as CustomEvent<{ kind: string }>).detail.kind;
         setDrinks((d) => [
-          { id: crypto.randomUUID(), player_id: "demo-2", kind, created_at: new Date().toISOString() },
+          { id: crypto.randomUUID(), player_id: "demo-2", kind, created_at: new Date(clock).toISOString() },
           ...d,
         ]);
       };
@@ -95,5 +129,5 @@ export function useBoard(kinds: KindDef[]) {
     };
   }, []);
 
-  return { players, drinks, ready, now, demo: !hasSupabase };
+  return { players, drinks, ready, now: hasSupabase ? now : simNow, demo: !hasSupabase };
 }

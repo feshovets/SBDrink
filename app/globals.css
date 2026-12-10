@@ -107,7 +107,9 @@ main {
 /* Quiet by default; only the leader's badge gets the gold accent. */
 .badge {
   display: inline-block;
-  border-radius: 999px;
+  max-width: 100%;
+  text-wrap: balance;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.12);
   padding: 2px 9px;

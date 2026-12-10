@@ -23,14 +23,14 @@ type Me = {
 };
 
 function demoMe(units: number, name: string): Me {
-  const rank = Math.max(1, 6 - Math.floor(units / 4));
+  const rank = Math.max(1, 10 - Math.floor(units / 1.5));
   return {
     player: { name, avatar_url: null },
     units: round1(units),
     alcohol: Math.floor(units / 2),
     rank,
-    total: 6,
-    chase: rank > 1 ? { name: "Марк", gap: round1(4 - (units % 4)) || 4 } : null,
+    total: 10,
+    chase: rank > 1 ? { name: "Марк", gap: round1(1.5 - (units % 1.5)) || 1.5 } : null,
   };
 }
 
