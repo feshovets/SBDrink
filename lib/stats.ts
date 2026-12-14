@@ -1,4 +1,4 @@
-import { defaultMl, round2, unitsFor, type KindMap } from "./kinds";
+import { defaultMl, round2, unitsFor, usesShots, type KindMap } from "./kinds";
 import { BADGE_RULES, assignBadges } from "./badges";
 
 export type Player = { id: string; name: string; avatar_url: string | null };
@@ -49,6 +49,7 @@ export function computeRows(players: Player[], drinks: Drink[], now: number, kin
     let windowBeerMl = 0;
     let windowFifties = 0;
     let recent = 0;
+    let shots = 0;
     let strong = 0;
     let weak = 0;
     let lastAt = 0;
@@ -70,6 +71,7 @@ export function computeRows(players: Player[], drinks: Drink[], now: number, kin
       tried.add(d.kind);
       lastAt = Math.max(lastAt, at);
       if (age < BADGE_RULES.fastWindowMin * 60_000) recent++;
+      if (usesShots(k)) shots++;
       if (k.abv >= BADGE_RULES.strongAbv) strong++;
       else weak++;
       if (inWindow && d.kind === "beer") windowBeerMl += poured;
@@ -82,6 +84,7 @@ export function computeRows(players: Player[], drinks: Drink[], now: number, kin
       windowUnits: round2(windowUnits),
       windowBeerMl,
       windowFifties,
+      shots,
       recent,
       lastAt,
       counts,
@@ -101,6 +104,7 @@ export function computeRows(players: Player[], drinks: Drink[], now: number, kin
       windowUnits: r.windowUnits,
       windowBeerMl: r.windowBeerMl,
       windowFifties: r.windowFifties,
+      shots: r.shots,
       drinks: r.alcohol,
       counts: r.counts,
       kindsTried: r.kindsTried,
