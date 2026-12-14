@@ -84,7 +84,7 @@ export function Leaderboard() {
   return (
     <>
       <Lights />
-      <main className="mx-auto flex min-h-screen w-full max-w-[1200px] flex-col gap-6 px-4 pb-32 pt-4 md:gap-8 md:px-10 md:pt-6 lg:max-w-[1360px] lg:gap-8 lg:px-12 lg:pb-24 min-[1920px]:max-w-[1680px] min-[1920px]:px-16">
+      <main className="mx-auto flex min-h-dvh w-full max-w-[1200px] flex-col gap-6 px-4 pb-32 pt-4 md:gap-8 md:px-10 md:pt-6 lg:max-w-[1360px] lg:gap-8 lg:px-12 lg:pb-24 min-[1920px]:max-w-[1680px] min-[1920px]:px-16">
         <SiteHeader />
 
         <section className="flex items-center justify-between gap-6 border-y-2 border-white/10 py-4 md:py-5">
@@ -184,9 +184,9 @@ export function Leaderboard() {
                 </div>
                 <ul className="flex flex-wrap gap-1.5">
                   {sober.map((r) => (
-                    <li key={r.player.id} className="chip flex items-center gap-2 py-1 pl-1 pr-3 text-[13px] font-medium text-white/80 lg:text-sm">
+                    <li key={r.player.id} className="chip flex max-w-full items-center gap-2 py-1 pl-1 pr-3 text-[13px] font-medium text-white/80 lg:text-sm">
                       <Avatar name={r.player.name} url={r.player.avatar_url} size={24} />
-                      {r.player.name}
+                      <span className="min-w-0 break-words">{r.player.name}</span>
                     </li>
                   ))}
                 </ul>

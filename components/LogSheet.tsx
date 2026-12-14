@@ -214,7 +214,7 @@ export function LogSheet() {
                       onClick={close}
                       onPointerDown={(e) => e.stopPropagation()}
                       aria-label={t("close")}
-                      className="-mr-2 flex h-10 w-10 items-center justify-center rounded-full text-white/65 active:text-white"
+                      className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-white/65 active:text-white"
                     >
                       <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
                         <path d="M6 6l12 12M18 6 6 18" />

@@ -17,7 +17,25 @@ type WebApp = {
   initDataUnsafe: { user?: TelegramClientUser };
   ready: () => void;
   expand: () => void;
+  // Newer clients only (Bot API 6.1+ / 7.7+): always feature-detect before calling.
+  setHeaderColor?: (color: string) => void;
+  setBackgroundColor?: (color: string) => void;
+  setBottomBarColor?: (color: string) => void;
+  disableVerticalSwipes?: () => void;
 };
+
+// Matches the page background (themeColor in app/layout.tsx) so Telegram's own bars blend in.
+const TG_BG = "#180c07";
+
+// Best effort: an older client without a method just keeps its defaults.
+function styleTelegramChrome(app: WebApp) {
+  try {
+    app.setHeaderColor?.(TG_BG);
+    app.setBackgroundColor?.(TG_BG);
+    app.setBottomBarColor?.(TG_BG);
+    app.disableVerticalSwipes?.(); // swiping down inside the app must scroll it, not collapse the Mini App
+  } catch {}
+}
 
 declare global {
   interface Window {
@@ -51,6 +69,7 @@ function readWebApp(): TelegramState | null {
     started = true;
     app.ready();
     app.expand();
+    styleTelegramChrome(app);
   }
   return { ready: true, isTelegram: true, initData: app.initData, user: app.initDataUnsafe.user ?? null };
 }

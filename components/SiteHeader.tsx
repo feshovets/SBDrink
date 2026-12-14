@@ -134,7 +134,7 @@ export function SiteHeader() {
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 26, stiffness: 320 }}
-            className="fixed right-0 top-12 z-50 flex min-h-12 items-center gap-2 rounded-l-xl border-2 border-r-0 border-white/20 bg-[#f4ece6] py-2 pl-4 pr-3 text-sm font-bold text-[#180c07] shadow-[0_8px_24px_rgba(0,0,0,0.5)]"
+            className="fixed right-0 top-[calc(3rem+env(safe-area-inset-top))] z-50 flex min-h-12 items-center gap-2 rounded-l-xl border-2 border-r-0 border-white/20 bg-[#f4ece6] py-2 pl-4 pr-3 text-sm font-bold text-[#180c07] shadow-[0_8px_24px_rgba(0,0,0,0.5)]"
           >
             {t("navAdmin")}
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

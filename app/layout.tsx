@@ -27,6 +27,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#180c07",
   viewportFit: "cover",
+  interactiveWidget: "resizes-content", // Android Chrome: the on-screen keyboard shrinks the page instead of covering the sheet
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

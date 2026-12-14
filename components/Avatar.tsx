@@ -24,6 +24,8 @@ export function Avatar({
       <img
         src={url}
         alt={name}
+        loading="lazy"
+        decoding="async"
         style={box}
         className="shrink-0 rounded-full border-2 border-white/25 object-cover"
       />

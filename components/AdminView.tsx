@@ -142,8 +142,8 @@ export function AdminView() {
         <p className="section-label">{t("adminLabel")}</p>
         <h1 className="mt-1 mb-5 text-2xl font-extrabold">{t("adminLogin")}</h1>
         <form onSubmit={login} className="flex flex-col gap-3">
-          <input className="field" placeholder={t("email")} value={email} onChange={(e) => setEmail(e.target.value)} />
-          <input className="field" placeholder={t("password")} type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <input className="field" name="email" type="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label={t("email")} placeholder={t("email")} value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input className="field" name="password" autoComplete="current-password" aria-label={t("password")} placeholder={t("password")} type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
           <button className="btn-game btn-primary p-3">{t("signIn")}</button>
           <p className="text-sm text-gold">{msg}</p>
         </form>
@@ -195,11 +195,11 @@ export function AdminView() {
             <div className="mt-3 flex flex-wrap gap-2">
               {kinds.map((k) => (
                 <span key={k.kind} className="chip flex items-center overflow-hidden">
-                  <button className="px-3 py-2" onClick={() => removeOne(p.id, k.kind)}>-</button>
+                  <button className="min-h-11 min-w-11 px-3 py-2" aria-label={`− ${k.label}`} onClick={() => removeOne(p.id, k.kind)}>-</button>
                   <span className="px-1 text-sm">
                     <span className="inline-flex items-center gap-1.5"><DrinkIcon name={k.icon} className="h-4 w-4" />{k.label} {drinks.filter((d) => d.player_id === p.id && d.kind === k.kind).length}</span>
                   </span>
-                  <button className="px-3 py-2" onClick={() => add(p.id, k.kind)}>+</button>
+                  <button className="min-h-11 min-w-11 px-3 py-2" aria-label={`+ ${k.label}`} onClick={() => add(p.id, k.kind)}>+</button>
                 </span>
               ))}
             </div>

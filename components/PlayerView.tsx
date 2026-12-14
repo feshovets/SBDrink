@@ -314,7 +314,7 @@ export function PlayerView({
     return () => clearTimeout(id);
   }, [msg]);
 
-  const shell = embedded ? "text-white" : "min-h-screen text-white";
+  const shell = embedded ? "text-white" : "min-h-dvh text-white";
   const Shell = embedded ? "div" : "main";
 
   if (invalid) {

@@ -117,10 +117,10 @@ export function KindsEditor() {
             {k.measures.map((m, j) => {
               const u = unitsFor(k, m.ml);
               return (
-                <div key={j} className="flex items-center gap-2">
+                <div key={j} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                   <input
                     aria-label={t("measureName")}
-                    className="field min-w-0 flex-1 py-2"
+                    className="field min-w-0 basis-full py-2 sm:basis-0 sm:flex-1"
                     placeholder={t("measureName")}
                     value={m.label}
                     onChange={(e) => patchMeasure(i, j, { label: e.target.value })}
@@ -134,13 +134,13 @@ export function KindsEditor() {
                     value={m.ml}
                     onChange={(e) => patchMeasure(i, j, { ml: num(e.target.value) })}
                   />
-                  <span className="w-14 shrink-0 text-right text-[11px] leading-tight text-white/70">
+                  <span className="w-14 shrink-0 text-right text-xs leading-tight text-white/70">
                     {usesShots(k) ? `${fmtUnits(u)} ${unitWord(u)}` : ""}
                   </span>
                   {k.measures.length > 1 && (
                     <button
                       aria-label={t("removeMeasure")}
-                      className="h-9 w-9 shrink-0 rounded-lg border border-red-400/40 text-red-300"
+                      className="h-11 w-11 shrink-0 rounded-lg border border-red-400/40 text-red-300"
                       onClick={() => patch(i, { measures: k.measures.filter((_, x) => x !== j) })}
                     >
                       ✕
