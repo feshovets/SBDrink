@@ -41,7 +41,7 @@ To find your numeric Telegram id, message a bot such as @userinfobot; it replies
 
 ## 4. Database migration
 
-New database: run `supabase/schema.sql`. Existing database:
+New database: the Supabase GitHub integration applies `supabase/migrations/` on push to `main` (or run `supabase db push`). Existing database:
 
 ```sql
 alter table players add column if not exists telegram_id bigint unique;
