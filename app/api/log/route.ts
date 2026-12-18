@@ -7,7 +7,7 @@ import { computeRows, type Drink, type Player } from "@/lib/stats";
 const COOLDOWN_MS = 400; // only stops a true double submit (two devices/tabs); the app also guards taps on screen
 
 export async function GET(req: Request) {
-  const ctx = await resolvePlayer(req, new URL(req.url).searchParams.get("token"));
+  const ctx = await resolvePlayer(req);
   if (!ctx) return NextResponse.json({ error: "invalid" }, { status: 404 });
   const [{ data: players }, { data: drinks }] = await Promise.all([
     ctx.sb.from("players").select("id,name,avatar_url").eq("active", true),
@@ -33,8 +33,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const { token, kind, ml } = await req.json().catch(() => ({}));
-  const ctx = await resolvePlayer(req, token);
+  const { kind, ml } = await req.json().catch(() => ({}));
+  const ctx = await resolvePlayer(req);
   if (!ctx) return NextResponse.json({ error: "invalid" }, { status: 404 });
   const kinds = await loadKinds(ctx.sb);
   if (typeof kind !== "string" || !kinds[kind] || kinds[kind].active === false) {
@@ -66,8 +66,7 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const { token } = await req.json().catch(() => ({}));
-  const ctx = await resolvePlayer(req, token);
+  const ctx = await resolvePlayer(req);
   if (!ctx) return NextResponse.json({ error: "invalid" }, { status: 404 });
   const { data: last } = await ctx.sb
     .from("drinks")

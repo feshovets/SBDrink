@@ -8,10 +8,10 @@ import { computeRows } from "@/lib/stats";
 import { DEMO_ME_ID, DEMO_PLAYERS, mockAddMyDrink, mockRemoveMyLatest, useMockData } from "@/lib/mockStore";
 import { setDemoProfile, useDemoProfile } from "@/lib/demoProfile";
 import { useKinds } from "@/lib/useKinds";
+import { notifyBoardChanged } from "@/lib/useBoard";
 import { squareJpeg } from "@/lib/image";
 import { hasSupabase } from "@/lib/supabase";
 import { useT } from "@/lib/i18n";
-import { TOKEN_KEY } from "@/lib/token";
 import { ProfileCard } from "./ProfileCard";
 import { Breakdown } from "./Breakdown";
 import { SizeSwitch } from "./SizeSwitch";
@@ -50,15 +50,13 @@ const ARM_MS = 450; // buttons on a new screen ignore taps for a moment, so a do
 // Survives the sheet being closed and reopened (the component remounts each time).
 const memory: { locks: Record<string, number>; last: Last | null } = { locks: {}, last: null };
 
-// Identify via a secret link token (/p/[token]) or Telegram initData (/me).
+// Identify via Telegram initData (Mini App) or, in a browser, the session cookie from the Telegram login.
 export function PlayerView({
-  token,
   initData,
   demoName = "Олена",
   embedded = false,
   onDone,
 }: {
-  token?: string;
   initData?: string;
   demoName?: string;
   embedded?: boolean;
@@ -123,11 +121,9 @@ export function PlayerView({
 
   const fetchMe = useCallback(async (): Promise<Me | null> => {
     if (demo) return null;
-    const r = await fetch(token ? `/api/log?token=${encodeURIComponent(token)}` : "/api/log", {
-      headers: authHeaders,
-    });
+    const r = await fetch("/api/log", { headers: authHeaders });
     return r.ok ? r.json() : null;
-  }, [token, authHeaders, demo]);
+  }, [authHeaders, demo]);
 
   const load = useCallback(
     () => fetchMe().then((d) => (d ? setLiveMe(d) : setInvalid(true))),
@@ -179,7 +175,7 @@ export function PlayerView({
         : await fetch("/api/log", {
             method: "POST",
             headers: { "Content-Type": "application/json", ...authHeaders },
-            body: JSON.stringify({ token, kind: k.kind, ml: m.ml }),
+            body: JSON.stringify({ kind: k.kind, ml: m.ml }),
           });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -205,7 +201,10 @@ export function PlayerView({
     } finally {
       setBusy(false);
       inflight.current = false;
-      if (!demo) load();
+      if (!demo) {
+        load();
+        notifyBoardChanged();
+      }
     }
   }
 
@@ -220,11 +219,8 @@ export function PlayerView({
       if (demo) {
         mockRemoveMyLatest();
       } else {
-        await fetch("/api/log", {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json", ...authHeaders },
-          body: JSON.stringify({ token }),
-        });
+        await fetch("/api/log", { method: "DELETE", headers: authHeaders });
+        notifyBoardChanged();
       }
       if (last && last.count > 1) {
         // Several in a row: only the latest one is undone, the confirmation stays.
@@ -268,7 +264,7 @@ export function PlayerView({
     const r = await fetch("/api/me", {
       method: "PATCH",
       headers: { "Content-Type": "application/json", ...authHeaders },
-      body: JSON.stringify({ token, name }),
+      body: JSON.stringify({ name }),
     });
     if (r.ok) await load();
     return r.ok;
@@ -281,7 +277,6 @@ export function PlayerView({
     }
     const blob = await squareJpeg(file);
     const fd = new FormData();
-    if (token) fd.set("token", token);
     fd.set("file", new File([blob], "a.jpg", { type: "image/jpeg" }));
     const r = await fetch("/api/avatar", { method: "POST", headers: authHeaders, body: fd });
     setMsg(r.ok ? t("photoOk") : t((await r.json().catch(() => ({}))).error ?? "genericErr"));
@@ -296,17 +291,10 @@ export function PlayerView({
     await fetch("/api/me", {
       method: "PATCH",
       headers: { "Content-Type": "application/json", ...authHeaders },
-      body: JSON.stringify({ token, removeAvatar: true }),
+      body: JSON.stringify({ removeAvatar: true }),
     });
     await load();
   }
-
-  useEffect(() => {
-    if (demo || !me || !token) return;
-    try {
-      localStorage.setItem(TOKEN_KEY, token);
-    } catch {}
-  }, [demo, me, token]);
 
   useEffect(() => {
     if (!msg) return;

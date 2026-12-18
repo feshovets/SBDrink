@@ -5,11 +5,11 @@ const CONTROL_CHARS = /[\p{Cc}\u2028\u2029]/u;
 
 export async function PATCH(req: Request) {
   const body: unknown = await req.json().catch(() => null);
-  const { name, token, removeAvatar } = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+  const { name, removeAvatar } = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
 
   // Drop the photo (e.g. a Telegram one that looks odd): the person falls back to their initial.
   if (removeAvatar === true) {
-    const ctx = await resolvePlayer(req, token);
+    const ctx = await resolvePlayer(req);
     if (!ctx) return NextResponse.json({ error: "invalid" }, { status: 401 });
     const { error } = await ctx.sb.from("players").update({ avatar_url: null }).eq("id", ctx.player.id);
     if (error) return NextResponse.json({ error: "genericErr" }, { status: 500 });
@@ -22,7 +22,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "badName" }, { status: 400 });
   }
 
-  const ctx = await resolvePlayer(req, token);
+  const ctx = await resolvePlayer(req);
   if (!ctx) return NextResponse.json({ error: "invalid" }, { status: 401 });
   const { error } = await ctx.sb.from("players").update({ name: trimmed }).eq("id", ctx.player.id);
   if (error) return NextResponse.json({ error: "genericErr" }, { status: 500 });

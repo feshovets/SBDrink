@@ -14,6 +14,7 @@ import { LogSheet } from "./LogSheet";
 import { Lights } from "./Lights";
 import { TopKinds } from "./TopKinds";
 import { DrinkIcon } from "./DrinkIcon";
+import { TelegramLogin } from "./TelegramLogin";
 
 // The serving size of a feed entry (only worth showing when the drink has more than one).
 const measureOf = (k: KindDef, ml?: number | null) =>
@@ -45,7 +46,7 @@ function useLg() {
 export function Leaderboard() {
   const lg = useLg();
   const { kinds, byId } = useKinds();
-  const { players, drinks, ready, now } = useBoard(kinds);
+  const { players, drinks, ready, now, auth } = useBoard(kinds);
   const t = useT();
   const totals = useMemo(() => computeTotals(drinks, byId), [drinks, byId]);
   const rows = useMemo(() => computeRows(players, drinks, now, byId), [players, drinks, now, byId]);
@@ -80,6 +81,10 @@ export function Leaderboard() {
     if (min < 24 * 60) return t("hoursAgo", { n: Math.floor(min / 60) });
     return t("daysAgo", { n: Math.floor(min / (24 * 60)) });
   }
+
+  // The board is for signed-in Telegram users only (the data route refuses everyone else).
+  if (auth === "denied") return <TelegramLogin />;
+  if (auth === "loading") return <main className="flex min-h-dvh items-center justify-center p-6 text-white/60">{t("loading")}</main>;
 
   return (
     <>

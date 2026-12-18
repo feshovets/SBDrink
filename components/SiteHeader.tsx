@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
 import { hasSupabase } from "@/lib/supabase";
-import { TOKEN_KEY } from "@/lib/token";
 import { useTelegram } from "@/lib/telegram/client";
 import { triggerGlow, useGlow } from "@/lib/lightsGlow";
 import { useT } from "@/lib/i18n";
@@ -29,16 +28,11 @@ export function SiteHeader() {
   }, [tab]);
   const identity = () => {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
-    let token: string | null = null;
-    try {
-      token = localStorage.getItem(TOKEN_KEY);
-    } catch {}
     if (tg.initData) headers.Authorization = `tma ${tg.initData}`;
-    return { headers, token };
+    return headers;
   };
   const call = async (body: Record<string, unknown>) => {
-    const { headers, token } = identity();
-    const r = await fetch("/api/admin-key", { method: "POST", headers, body: JSON.stringify({ ...body, token }) });
+    const r = await fetch("/api/admin-key", { method: "POST", headers: identity(), body: JSON.stringify(body) });
     return r.ok ? ((await r.json()) as { start?: string; key?: string }) : null;
   };
   const startHold = () => {

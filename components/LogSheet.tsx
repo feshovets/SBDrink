@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useDragControls } from "framer-motion";
 import { hasSupabase } from "@/lib/supabase";
-import { TOKEN_KEY } from "@/lib/token";
 import { useTelegram } from "@/lib/telegram/client";
 import { LOG_LABELS_FUN, LOG_LABEL_CLEAR, useT } from "@/lib/i18n";
 import { PlayerView } from "./PlayerView";
@@ -59,25 +58,15 @@ function markUsedAndReroll() {
 }
 const useMounted = () => useSyncExternalStore(noop, () => true, () => false);
 
-// The interactive drink tiles for whoever is using the app (mock demo user, Telegram user, or link token).
+// The interactive drink tiles for whoever is using the app: the mock demo user, the Telegram Mini App user
+// (initData), or a browser signed in with the Telegram Login Widget (session cookie, sent automatically).
 function LogContent({ onDone }: { onDone: () => void }) {
   const t = useT();
   const tg = useTelegram();
-  const [token] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem(TOKEN_KEY);
-    } catch {
-      return null;
-    }
-  });
 
-  let body: React.ReactNode;
-  if (!hasSupabase) body = <PlayerView token="demo" embedded onDone={onDone} />;
-  else if (tg.initData) body = <PlayerView initData={tg.initData} embedded onDone={onDone} />;
-  else if (token) body = <PlayerView token={token} embedded onDone={onDone} />;
-  else body = <p className="note px-1 py-4">{tg.ready ? t("noPlayer") : t("loading")}</p>;
-
-  return body;
+  if (!hasSupabase) return <PlayerView embedded onDone={onDone} />;
+  if (!tg.ready) return <p className="note px-1 py-4">{t("loading")}</p>;
+  return <PlayerView initData={tg.initData || undefined} embedded onDone={onDone} />;
 }
 
 // Sticky "log" button + the panel it opens: a bottom drawer on phones, a centered dialog on desktop.

@@ -14,7 +14,7 @@ import { Avatar } from "./Avatar";
 
 const avatarPath = (id: string) => `${id}-${Date.now()}.jpg`;
 
-type P = { id: string; name: string; avatar_url: string | null; token: string };
+type P = { id: string; name: string; avatar_url: string | null };
 type D = { id: string; player_id: string; kind: string };
 
 export function AdminView() {
@@ -31,7 +31,7 @@ export function AdminView() {
   const fetchAll = useCallback(async () => {
     const sb = getBrowserClient();
     const [p, d] = await Promise.all([
-      sb.from("players").select("id,name,avatar_url,token").order("created_at"),
+      sb.from("players").select("id,name,avatar_url").order("created_at"),
       sb.from("drinks").select("id,player_id,kind").eq("voided", false),
     ]);
     return { p: (p.data as P[]) ?? [], d: (d.data as D[]) ?? [] };
@@ -152,7 +152,6 @@ export function AdminView() {
     );
   }
 
-  const origin = typeof window === "undefined" ? "" : window.location.origin;
 
   return (
     <>
@@ -185,9 +184,6 @@ export function AdminView() {
                 {t("photoShort")}
                 <input type="file" accept="image/*" className="sr-only" onChange={(e) => uploadAvatar(p.id, e.target.files?.[0])} />
               </label>
-              <button className="min-h-11 text-sm underline" onClick={() => navigator.clipboard.writeText(`${origin}/p/${p.token}`)}>
-                {t("copyLink")}
-              </button>
               <button className="min-h-11 text-sm text-red-300 underline" onClick={() => removePlayer(p)}>
                 {t("remove")}
               </button>

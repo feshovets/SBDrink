@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 export type TelegramUser = {
   id: number;
@@ -76,4 +76,50 @@ export function verifyInitData(
   const user = parseUser(params.get("user"));
   if (!user) return { ok: false, reason: "bad_user" };
   return { ok: true, user, authDate };
+}
+
+const WIDGET_FIELDS = new Set(["id", "first_name", "last_name", "username", "photo_url", "auth_date"]);
+
+// Telegram Login Widget (browser sign-in): https://core.telegram.org/widgets/login#checking-authorization
+// Unlike Mini App initData, the secret is SHA256(bot_token) and the user fields are flat query params.
+export function verifyLoginWidget(
+  query: URLSearchParams,
+  botToken: string,
+  opts: { maxAgeSec?: number; now?: number } = {},
+): VerifyResult {
+  const maxAgeSec = opts.maxAgeSec ?? 86400;
+  const nowSec = Math.floor((opts.now ?? Date.now()) / 1000);
+  if (typeof botToken !== "string" || !botToken) return { ok: false, reason: "malformed" };
+
+  const hash = query.get("hash");
+  if (!hash) return { ok: false, reason: "missing_hash" };
+  // Only Telegram's own fields are signed; anything else in the URL is ignored, not trusted.
+  const fields = [...query.entries()].filter(([k]) => WIDGET_FIELDS.has(k));
+  const dataCheckString = fields
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([k, v]) => `${k}=${v}`)
+    .join("\n");
+  const secret = createHash("sha256").update(botToken).digest();
+  const expected = createHmac("sha256", secret).update(dataCheckString).digest();
+
+  const given = Buffer.from(hash, "hex");
+  if (hash.length !== expected.length * 2 || given.length !== expected.length || !timingSafeEqual(given, expected)) {
+    return { ok: false, reason: "bad_hash" };
+  }
+
+  const authRaw = query.get("auth_date");
+  const authDate = authRaw && /^\d+$/.test(authRaw) ? Number(authRaw) : NaN;
+  if (!Number.isSafeInteger(authDate)) return { ok: false, reason: "missing_auth_date" };
+  if (nowSec - authDate > maxAgeSec || authDate - nowSec > MAX_FUTURE_SKEW_SEC) {
+    return { ok: false, reason: "expired" };
+  }
+
+  const o = Object.fromEntries(fields);
+  const id = o.id && /^\d+$/.test(o.id) ? Number(o.id) : NaN;
+  if (!Number.isSafeInteger(id) || !o.first_name) return { ok: false, reason: "bad_user" };
+  return {
+    ok: true,
+    authDate,
+    user: { id, first_name: o.first_name, last_name: o.last_name, username: o.username, photo_url: o.photo_url },
+  };
 }

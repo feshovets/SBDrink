@@ -10,10 +10,10 @@ const noStore = { "Cache-Control": "no-store" };
 // is honoured only if the server itself saw >= HOLD_MIN_MS between the two, so replaying one request is useless.
 export async function POST(req: Request) {
   const body: unknown = await req.json().catch(() => null);
-  const { phase, start, token } = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+  const { phase, start } = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
 
   // Mock mode has no accounts: the demo player stands in.
-  const player = hasSupabase ? (await resolvePlayer(req, token))?.player.id : "demo";
+  const player = hasSupabase ? (await resolvePlayer(req))?.player.id : "demo";
   if (!player) return notFound();
 
   if (phase === "start") {

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getServiceClient } from "./supabase";
+import { sessionFromRequest } from "./session";
 import { fetchTelegramPhoto } from "./telegram/photo";
 import { verifyInitData, type TelegramUser } from "./telegram/verify";
 
@@ -71,8 +72,9 @@ export async function upsertTelegramPlayer(
   return { player: created, isNew: true };
 }
 
-// Accepts `Authorization: tma <initData>` or a legacy secret link token.
-export async function resolvePlayer(req: Request, token?: unknown): Promise<AuthContext | null> {
+// Who is calling: `Authorization: tma <initData>` (Telegram Mini App), else the signed session cookie
+// (set after a verified Mini App or Login Widget sign-in). Only active players get through.
+export async function resolvePlayer(req: Request): Promise<AuthContext | null> {
   const sb = getServiceClient();
   let row: Row | null = null;
 
@@ -80,8 +82,10 @@ export async function resolvePlayer(req: Request, token?: unknown): Promise<Auth
     const user = telegramUserFromRequest(req);
     if (!user) return null;
     row = (await upsertTelegramPlayer(sb, user)).player;
-  } else if (typeof token === "string" && token.length >= 8) {
-    row = (await sb.from("players").select(COLUMNS).eq("token", token).maybeSingle<Row>()).data;
+  } else {
+    const telegramId = sessionFromRequest(req);
+    if (telegramId === null) return null;
+    row = (await sb.from("players").select(COLUMNS).eq("telegram_id", telegramId).maybeSingle<Row>()).data;
   }
 
   if (!row?.active) return null;

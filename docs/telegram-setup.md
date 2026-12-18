@@ -1,6 +1,11 @@
 # Telegram Mini App setup
 
-Players open the bot, the app at `/me` reads their Telegram identity (name, photo), and the server verifies it on every request. Secret `/p/<token>` links keep working.
+The dashboard (`/`) and every player API are for signed-in Telegram users only. There are two ways in:
+
+- **Mini App**: players open the bot; the app sends Telegram's signed `initData` with every request.
+- **Browser** (desktop, the big-screen board): the "Log in with Telegram" button (Telegram Login Widget). After Telegram confirms, the server sets a signed, httpOnly session cookie (30 days).
+
+The old secret `/p/<token>` links are gone. The tables are not readable with the public Supabase key: the board comes from `/api/board`, which checks the Telegram identity first.
 
 In mock mode (`NEXT_PUBLIC_USE_MOCKS=1` or no Supabase env) none of this is needed: `/me` runs with a fake user and makes no API calls.
 
@@ -10,6 +15,8 @@ In mock mode (`NEXT_PUBLIC_USE_MOCKS=1` or no Supabase env) none of this is need
 2. Copy the token BotFather gives you. Treat it like a password.
 
 ## 2. Point the bot at the app
+
+For the browser login button, link the bot to the site's domain: send `/setdomain` to BotFather, choose the bot, send `sb-drink.vercel.app`. Without it the button shows "Bot domain invalid".
 
 The Mini App URL must be HTTPS, because Telegram refuses to open plain HTTP.
 
@@ -35,7 +42,8 @@ Real mode needs the Supabase variables plus:
 | --- | --- |
 | `TELEGRAM_BOT_TOKEN` | Server only. Used to verify `initData`. |
 | `TELEGRAM_ADMIN_IDS` | Comma-separated Telegram user ids treated as admins, e.g. `12345,67890`. |
-| `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` | Bot username without `@`. Used for the "open in Telegram" link in a plain browser. |
+| `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` | Bot username without `@`. Needed for the browser login button and the "open in Telegram" link. |
+| `SESSION_SECRET` | Optional. Signs the browser session cookie. Without it a key is derived from `TELEGRAM_BOT_TOKEN`; rotating either signs everyone out. |
 
 To find your numeric Telegram id, message a bot such as @userinfobot; it replies with your id.
 
@@ -52,6 +60,10 @@ alter table players add column if not exists username text;
 
 ## Security notes
 
+- Login Widget data is verified the same way, with its own scheme (HMAC-SHA256 keyed with SHA256 of the bot token), and is accepted for 24 hours after Telegram signs it. Only Telegram's own fields are checked; anything else in the URL is ignored.
+- The session cookie holds only the Telegram user id, signed with HMAC. The player row must still exist and be active on every request, so deactivating a player in the database locks them out at once.
+- Any Telegram user who signs in gets a player row and sees the board. The bot link is the invite.
+
 - `initData` is sent as `Authorization: tma <initData>` and validated server-side (HMAC-SHA256 with a key derived from the bot token) on every request. The client-side Telegram user object is never trusted.
 - `auth_date` must be within 24 hours and not far in the future, so a leaked `initData` expires. The Mini App is re-opened to get a fresh one.
 - `photo_url` is optional. When missing, or when download fails, the player simply has no avatar and can upload one.
@@ -60,6 +72,5 @@ alter table players add column if not exists username text;
 
 ## Not implemented (next steps)
 
-- Telegram Login Widget, so players can sign in from a desktop browser outside Telegram.
 - Bot posting leaderboards to a group chat.
 - Admin UI gated by `TELEGRAM_ADMIN_IDS` (the id check exists server-side as `isAdminTelegramId`, the admin page still uses Supabase auth).

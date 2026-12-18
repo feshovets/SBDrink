@@ -79,6 +79,17 @@ export function useTelegram(): TelegramState {
 
   useEffect(() => {
     if (!hasSupabase) return;
+    // Telegram launches a Mini App with #tgWebAppData=... in the URL, and its SDK keeps it in sessionStorage
+    // for later navigations. Without either this is a plain browser: answer now instead of waiting for the SDK.
+    let launched = location.hash.includes("tgWebAppData");
+    try {
+      // The SDK writes this key in any browser ("{}"), so only its contents count.
+      launched ||= (sessionStorage.getItem("__telegram__initParams") ?? "").includes("tgWebAppData");
+    } catch {}
+    if (!launched) {
+      const id = setTimeout(() => setState({ ...LOADING, ready: true }), 0);
+      return () => clearTimeout(id);
+    }
     const t0 = Date.now();
     const poll = () => {
       const found = readWebApp();
