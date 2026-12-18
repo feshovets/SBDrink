@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useT } from "@/lib/i18n";
+import { BOT_USERNAME } from "@/lib/telegram/bot";
 import { useTelegram } from "@/lib/telegram/client";
 import { Brand } from "./Brand";
 
-const BOT = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME;
+const BOT = BOT_USERNAME;
 const noop = () => () => {};
 
 // Why the last widget sign-in bounced (set by /api/auth/telegram/widget as ?login=...).

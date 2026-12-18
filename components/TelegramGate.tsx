@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { hasSupabase } from "@/lib/supabase";
+import { BOT_USERNAME } from "@/lib/telegram/bot";
 import { useTelegram, type TelegramClientUser } from "@/lib/telegram/client";
 import { Avatar } from "./Avatar";
 import { PlayerView } from "./PlayerView";
@@ -12,7 +13,7 @@ type AuthState =
   | { status: "error" }
   | { status: "ok"; name: string; isNew: boolean };
 
-const BOT = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME;
+const BOT = BOT_USERNAME;
 
 function defaultName(u: TelegramClientUser) {
   return [u.first_name, u.last_name].filter(Boolean).join(" ").slice(0, 40);
