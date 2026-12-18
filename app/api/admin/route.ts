@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { resolveAdmin } from "@/lib/admin";
+import { isResetWord } from "@/lib/resetWord";
 import { DEFAULT_KINDS, kindToRow, rowToKind, type KindDef } from "@/lib/kinds";
 
 // Everything the admin page reads and changes, with the service role, for verified Telegram admins only.
@@ -51,6 +52,7 @@ export async function POST(req: Request) {
     case "voidDrink":
       return ok((await sb.from("drinks").update({ voided: true }).eq("id", id)).error);
     case "resetNight":
+      if (!isResetWord(body?.confirm)) return NextResponse.json({ error: "confirm" }, { status: 400 });
       return ok((await sb.from("drinks").update({ voided: true }).eq("voided", false)).error);
     case "saveKinds":
     case "resetKinds": {

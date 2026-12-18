@@ -11,6 +11,7 @@ import { Lights } from "./Lights";
 import { DrinkIcon } from "./DrinkIcon";
 import { squareJpeg } from "@/lib/image";
 import { useT } from "@/lib/i18n";
+import { RESET_WORD, isResetWord } from "@/lib/resetWord";
 import { Avatar } from "./Avatar";
 
 type P = { id: string; name: string; avatar_url: string | null };
@@ -24,6 +25,8 @@ export function AdminView() {
   const [drinks, setDrinks] = useState<D[]>([]);
   const [name, setName] = useState("");
   const [msg, setMsg] = useState("");
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetWord, setResetWord] = useState("");
 
   // Admin data comes from /api/admin, which checks the caller is a Telegram admin (initData or session cookie).
   const fetchAll = useCallback(async () => {
@@ -101,8 +104,12 @@ export function AdminView() {
     if (confirm(t("confirmRemove", { name: p.name }))) act({ action: "removePlayer", id: p.id });
   }
 
-  function resetNight() {
-    if (confirm(t("confirmReset"))) act({ action: "resetNight" });
+  async function resetNight(e: React.FormEvent) {
+    e.preventDefault();
+    if (!isResetWord(resetWord)) return;
+    await act({ action: "resetNight", confirm: resetWord });
+    setResetOpen(false);
+    setResetWord("");
   }
 
   return (
@@ -155,9 +162,36 @@ export function AdminView() {
         ))}
       </ul>
 
-      <button onClick={resetNight} className="btn-game mt-8 w-full border-red-400 p-3 text-red-300">
-        {t("reset")}
-      </button>
+      {resetOpen ? (
+        <form onSubmit={resetNight} className="panel mt-8 flex flex-col gap-3 border-red-400 p-4">
+          <p className="text-sm">
+            {t("confirmReset")} <b className="whitespace-nowrap text-red-300">{RESET_WORD}</b>
+          </p>
+          <input
+            className="field"
+            autoFocus
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-label={RESET_WORD}
+            placeholder={RESET_WORD}
+            value={resetWord}
+            onChange={(e) => setResetWord(e.target.value)}
+          />
+          <div className="flex gap-2">
+            <button type="button" className="btn-game flex-1 p-3" onClick={() => (setResetOpen(false), setResetWord(""))}>
+              {t("cancel")}
+            </button>
+            <button disabled={!isResetWord(resetWord)} className="btn-game flex-1 border-red-400 p-3 text-red-300 disabled:opacity-40">
+              {t("confirmResetBtn")}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <button onClick={() => setResetOpen(true)} className="btn-game mt-8 w-full border-red-400 p-3 text-red-300">
+          {t("reset")}
+        </button>
+      )}
     </main>
     </>
   );
