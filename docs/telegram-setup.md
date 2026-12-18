@@ -23,6 +23,11 @@ The Mini App URL must be HTTPS, because Telegram refuses to open plain HTTP.
 - Menu button: `/setmenubutton`, choose the bot, send the URL `https://<your-host>/me`, set a title.
 - Or a Mini App link: `/newapp`, follow the prompts, use the same URL.
 
+Images for BotFather live in `public/`:
+
+- `telegram-webapp-640x360.png`: the Mini App photo `/newapp` asks for (640×360).
+- `telegram-icon-512.png`: square icon for the bot's profile picture (`/setuserpic`).
+
 ### Local development over a tunnel
 
 Telegram cannot reach `localhost`. Expose the dev server over HTTPS:
