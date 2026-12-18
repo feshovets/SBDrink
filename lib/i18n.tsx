@@ -100,6 +100,7 @@ const DICT = {
   photoShort: "Фото",
   remove: "Видалити",
   confirmRemove: "Видалити {name} разом з усіма записами?",
+  confirmRemoveBtn: "Так, видалити",
   reset: "Скинути вечір",
   confirmReset: "Анулювати ВСІ напої для всіх? Щоб підтвердити, введи:",
   confirmResetBtn: "Скинути все",

@@ -26,6 +26,7 @@ export function AdminView() {
   const [name, setName] = useState("");
   const [msg, setMsg] = useState("");
   const [resetOpen, setResetOpen] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null); // player id awaiting delete confirmation
   const [resetWord, setResetWord] = useState("");
 
   // Admin data comes from /api/admin, which checks the caller is a Telegram admin (initData or session cookie).
@@ -100,8 +101,10 @@ export function AdminView() {
     if (last) act({ action: "voidDrink", id: last.id });
   }
 
-  function removePlayer(p: P) {
-    if (confirm(t("confirmRemove", { name: p.name }))) act({ action: "removePlayer", id: p.id });
+  // In-page confirmation: window.confirm() is unreliable inside Telegram's webviews.
+  async function removePlayer(p: P) {
+    setRemoving(null);
+    await act({ action: "removePlayer", id: p.id, confirm: true });
   }
 
   async function resetNight(e: React.FormEvent) {
@@ -143,10 +146,23 @@ export function AdminView() {
                 {t("photoShort")}
                 <input type="file" accept="image/*" className="sr-only" onChange={(e) => uploadAvatar(p.id, e.target.files?.[0])} />
               </label>
-              <button className="min-h-11 text-sm text-red-300 underline" onClick={() => removePlayer(p)}>
+              <button className="min-h-11 text-sm text-red-300 underline" onClick={() => setRemoving(p.id)}>
                 {t("remove")}
               </button>
             </div>
+            {removing === p.id && (
+              <div className="mt-3 flex flex-col gap-2 rounded-xl border-2 border-red-400/60 p-3">
+                <p className="text-sm">{t("confirmRemove", { name: p.name })}</p>
+                <div className="flex gap-2">
+                  <button className="btn-game flex-1 p-2.5" onClick={() => setRemoving(null)}>
+                    {t("cancel")}
+                  </button>
+                  <button className="btn-game flex-1 border-red-400 p-2.5 text-red-300" onClick={() => removePlayer(p)}>
+                    {t("confirmRemoveBtn")}
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="mt-3 flex flex-wrap gap-2">
               {kinds.map((k) => (
                 <span key={k.kind} className="chip flex items-center overflow-hidden">

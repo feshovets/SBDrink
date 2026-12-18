@@ -46,6 +46,7 @@ export async function POST(req: Request) {
       return ok((await sb.from("players").insert({ name })).error);
     }
     case "removePlayer":
+      if (body?.confirm !== true) return NextResponse.json({ error: "confirm" }, { status: 400 });
       return ok((await sb.from("players").delete().eq("id", id)).error);
     case "addDrink":
       return ok((await sb.from("drinks").insert({ player_id: id, kind: str(body?.kind, 40) })).error);
