@@ -39,6 +39,13 @@ cloudflared tunnel --url http://localhost:3000     # or: ngrok http 3000
 
 Use the printed `https://...` URL in BotFather. Quick tunnel URLs change on restart, so update the menu button each time. Next.js may need the tunnel host in `allowedDevOrigins` in `next.config.ts` for dev assets.
 
+### Bot replies to /start, menu button
+
+1. Pick a random secret (letters, digits, `_` and `-`, at least 16 characters) and set it in Vercel as `TELEGRAM_WEBHOOK_SECRET`, then redeploy.
+2. Open `https://sb-drink.vercel.app/api/telegram/setup?secret=<that secret>` once. It points the bot's webhook at `/api/telegram/webhook`, registers the `/start` command and sets the chat menu button to the Mini App. Each step reports `ok`. Run it again after a domain change.
+
+After that, `/start` gets a greeting with an "open" button. Requests without the secret are refused.
+
 ## 3. Environment variables
 
 Real mode needs the Supabase variables plus:
@@ -48,6 +55,7 @@ Real mode needs the Supabase variables plus:
 | `TELEGRAM_BOT_TOKEN` | Server only. Used to verify `initData`. |
 | `TELEGRAM_ADMIN_IDS` | Comma-separated Telegram user ids treated as admins, e.g. `12345,67890`. |
 | `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` | Bot username without `@`. Needed for the browser login button and the "open in Telegram" link. |
+| `TELEGRAM_WEBHOOK_SECRET` | Random string. Telegram sends it with every webhook call; also unlocks `/api/telegram/setup`. |
 | `SESSION_SECRET` | Optional. Signs the browser session cookie. Without it a key is derived from `TELEGRAM_BOT_TOKEN`; rotating either signs everyone out. |
 
 To find your numeric Telegram id, message a bot such as @userinfobot; it replies with your id.
