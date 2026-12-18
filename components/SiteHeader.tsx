@@ -106,7 +106,7 @@ export function SiteHeader() {
         />
       </Link>
       {hasSupabase && (
-        <span className="live-tag">
+        <span className="live-tag ml-auto leading-none">
           <i className="dot" />
           {t("live")}
         </span>
