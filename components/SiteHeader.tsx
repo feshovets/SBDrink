@@ -10,6 +10,9 @@ import { triggerGlow, useGlow } from "@/lib/lightsGlow";
 import { useT } from "@/lib/i18n";
 import { Brand } from "./Brand";
 
+// Client-side gap between receiving the start key and sending the claim (server minimum: HOLD_MIN_MS = 1.5 s).
+const CLAIM_GAP_MS = 1600;
+
 export function SiteHeader() {
   const t = useT();
   const path = usePathname();
@@ -35,26 +38,50 @@ export function SiteHeader() {
     const r = await fetch("/api/admin-key", { method: "POST", headers: identity(), body: JSON.stringify(body) });
     return r.ok ? ((await r.json()) as { start?: string; key?: string }) : null;
   };
-  const startHold = () => {
-    held.current = false;
-    startKey.current = null;
-    // A quick tap (the tree gag) never reaches the server; the clock starts after a short press.
-    hold.current = [
+  // Timeline of one hold: press -> (350 ms) ask for "start" -> (2 s) the hold counts -> claim. The claim waits for
+  // the start key however slow the network is, and goes at least CLAIM_GAP_MS after the key arrived, so the
+  // server (which wants >= 1.5 s between the two) never rejects it. Letting go before 2 s cancels; after, it doesn't.
+  const pending = useRef<{ startAt: number | null; held: boolean; claimed: boolean } | null>(null);
+  const tryClaim = (p: NonNullable<typeof pending.current>) => {
+    if (pending.current !== p || !p.held || p.startAt === null || p.claimed) return;
+    p.claimed = true;
+    const wait = Math.max(0, p.startAt + CLAIM_GAP_MS - Date.now());
+    hold.current.push(
       setTimeout(async () => {
-        startKey.current = (await call({ phase: "start" }))?.start ?? null;
-      }, 350),
-      setTimeout(async () => {
-        held.current = true;
-        if (!startKey.current) return;
+        if (pending.current !== p || !startKey.current) return;
         const key = (await call({ phase: "claim", start: startKey.current }))?.key;
         if (key) {
           ticket.current = key;
           setTab(true);
         }
+      }, wait),
+    );
+  };
+  const startHold = () => {
+    held.current = false;
+    startKey.current = null;
+    const p = { startAt: null as number | null, held: false, claimed: false };
+    pending.current = p;
+    // A quick tap (the tree gag) never reaches the server; the clock starts after a short press.
+    hold.current = [
+      setTimeout(async () => {
+        const start = (await call({ phase: "start" }))?.start ?? null;
+        if (pending.current !== p || !start) return;
+        startKey.current = start;
+        p.startAt = Date.now();
+        tryClaim(p);
+      }, 350),
+      setTimeout(() => {
+        held.current = true;
+        p.held = true;
+        tryClaim(p);
       }, 2000),
     ];
   };
   const endHold = () => {
+    // Released after the hold counted: let the claim finish. Released early: cancel everything.
+    if (pending.current?.held) return;
+    pending.current = null;
     hold.current.forEach(clearTimeout);
     hold.current = [];
   };
@@ -75,7 +102,9 @@ export function SiteHeader() {
       <Link
         href="/"
         aria-label="Scoutbytes"
-        className="flex min-h-11 select-none items-center [-webkit-touch-callout:none]"
+        className="flex min-h-11 touch-none select-none items-center [-webkit-touch-callout:none] [-webkit-user-drag:none]"
+        draggable={false}
+        onDragStart={(e) => e.preventDefault()}
         onPointerDown={startHold}
         onPointerUp={endHold}
         onPointerLeave={endHold}
