@@ -11,7 +11,7 @@ export async function PATCH(req: Request) {
   if (removeAvatar === true) {
     const ctx = await resolvePlayer(req);
     if (!ctx) return NextResponse.json({ error: "invalid" }, { status: 401 });
-    const { error } = await ctx.sb.from("players").update({ avatar_url: null }).eq("id", ctx.player.id);
+    const { error } = await ctx.sb.from("players").update({ avatar_url: null, avatar_hidden: true }).eq("id", ctx.player.id);
     if (error) return NextResponse.json({ error: "genericErr" }, { status: 500 });
     return NextResponse.json({ ok: true });
   }

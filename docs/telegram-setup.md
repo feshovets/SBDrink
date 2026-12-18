@@ -79,8 +79,9 @@ alter table players add column if not exists username text;
 
 - `initData` is sent as `Authorization: tma <initData>` and validated server-side (HMAC-SHA256 with a key derived from the bot token) on every request. The client-side Telegram user object is never trusted.
 - `auth_date` must be within 24 hours and not far in the future, so a leaked `initData` expires. The Mini App is re-opened to get a fresh one.
+- Profile photos come through the bot (`getUserProfilePhotos`), after the response, for players without an avatar; `photo_url` from sign-in is the fallback. A player without a photo is re-checked at most every 6 hours, and someone who removed their photo (`avatar_hidden`) never gets it back automatically. The bot only sees photos the user's Telegram privacy settings allow.
 - `photo_url` is optional. When missing, or when download fails, the player simply has no avatar and can upload one.
-- The photo is mirrored server-side with an allowlist (`t.me`, `*.telegram.org`, `*.telegram-cdn.org`), https only, 5s timeout, 1 MB cap, raster images only (no SVG), and redirects re-checked against the allowlist.
+- The photo is mirrored server-side with an allowlist (`t.me`, `*.telegram.org`, `*.telegram-cdn.org`, `*.telesco.pe`), https only, 5s timeout, 1 MB cap, raster images only (no SVG), and redirects re-checked against the allowlist.
 - initData and tokens are never logged.
 
 ## Not implemented (next steps)

@@ -20,6 +20,6 @@ export async function POST(req: Request) {
     .upload(path, await file.arrayBuffer(), { contentType: "image/jpeg" });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   const url = sb.storage.from("avatars").getPublicUrl(path).data.publicUrl;
-  await sb.from("players").update({ avatar_url: url }).eq("id", player.id);
+  await sb.from("players").update({ avatar_url: url, avatar_hidden: false }).eq("id", player.id);
   return NextResponse.json({ url });
 }

@@ -1,15 +1,24 @@
+import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getServiceClient } from "./supabase";
 import { sessionFromRequest } from "./session";
-import { fetchTelegramPhoto } from "./telegram/photo";
+import { botProfilePhotoUrl, fetchTelegramPhoto } from "./telegram/photo";
 import { verifyInitData, type TelegramUser } from "./telegram/verify";
 
 export type AuthedPlayer = { id: string; name: string; avatar_url: string | null };
 export type AuthContext = { sb: SupabaseClient; player: AuthedPlayer };
 
-const COLUMNS = "id,name,avatar_url,active,username";
+const COLUMNS = "id,name,avatar_url,active,username,avatar_hidden,photo_checked_at";
 
-type Row = AuthedPlayer & { active: boolean; username: string | null };
+type Row = AuthedPlayer & {
+  active: boolean;
+  username: string | null;
+  avatar_hidden: boolean;
+  photo_checked_at: string | null;
+};
+
+// A player without a photo is re-checked at most this often (they may add one in Telegram later).
+const PHOTO_RECHECK_MS = 6 * 60 * 60 * 1000;
 
 export function isAdminTelegramId(id: number): boolean {
   return (process.env.TELEGRAM_ADMIN_IDS ?? "")
@@ -38,8 +47,36 @@ async function mirrorPhoto(sb: SupabaseClient, playerId: string, photoUrl: strin
   const { error } = await sb.storage.from("avatars").upload(path, photo.bytes, { contentType: photo.contentType });
   if (error) return null;
   const url = sb.storage.from("avatars").getPublicUrl(path).data.publicUrl;
-  await sb.from("players").update({ avatar_url: url }).eq("id", playerId);
+  // Only fill an empty slot: never overwrite a photo the player uploaded meanwhile.
+  await sb.from("players").update({ avatar_url: url }).eq("id", playerId).is("avatar_url", null);
   return url;
+}
+
+// Gives a player without an avatar their Telegram profile photo: through the bot first (current photo, works
+// for Mini App and browser logins alike), else the photo_url Telegram sent at sign-in. Runs after the response,
+// at most once per PHOTO_RECHECK_MS, and never for someone who removed their photo on purpose.
+function syncPhotoLater(sb: SupabaseClient, row: Row, telegramId: number, photoUrl?: string) {
+  if (row.avatar_url || row.avatar_hidden) return;
+  if (row.photo_checked_at && Date.now() - new Date(row.photo_checked_at).getTime() < PHOTO_RECHECK_MS) return;
+  after(async () => {
+    try {
+      // Claim the check first, so the board's polling doesn't start the same download several times.
+      const since = new Date(Date.now() - PHOTO_RECHECK_MS).toISOString();
+      const { data: claimed } = await sb
+        .from("players")
+        .update({ photo_checked_at: new Date().toISOString() })
+        .eq("id", row.id)
+        .is("avatar_url", null)
+        .or(`photo_checked_at.is.null,photo_checked_at.lt.${since}`)
+        .select("id");
+      if (!claimed?.length) return;
+      const fromBot = await botProfilePhotoUrl(telegramId);
+      if (fromBot && (await mirrorPhoto(sb, row.id, fromBot))) return;
+      if (photoUrl) await mirrorPhoto(sb, row.id, photoUrl);
+    } catch {
+      // A missing avatar must never matter: the player just shows their initial.
+    }
+  });
 }
 
 export async function upsertTelegramPlayer(
@@ -54,6 +91,7 @@ export async function upsertTelegramPlayer(
       await sb.from("players").update({ username }).eq("id", existing.id);
       existing.username = username;
     }
+    syncPhotoLater(sb, existing, user.id, user.photo_url);
     return { player: existing, isNew: false };
   }
 
@@ -68,7 +106,7 @@ export async function upsertTelegramPlayer(
     if (winner) return { player: winner, isNew: false };
     throw new Error("player create failed");
   }
-  if (user.photo_url) created.avatar_url = await mirrorPhoto(sb, created.id, user.photo_url);
+  syncPhotoLater(sb, created, user.id, user.photo_url);
   return { player: created, isNew: true };
 }
 
@@ -86,6 +124,7 @@ export async function resolvePlayer(req: Request): Promise<AuthContext | null> {
     const telegramId = sessionFromRequest(req);
     if (telegramId === null) return null;
     row = (await sb.from("players").select(COLUMNS).eq("telegram_id", telegramId).maybeSingle<Row>()).data;
+    if (row?.active) syncPhotoLater(sb, row, telegramId);
   }
 
   if (!row?.active) return null;
