@@ -22,6 +22,7 @@ type WebApp = {
   setBackgroundColor?: (color: string) => void;
   setBottomBarColor?: (color: string) => void;
   disableVerticalSwipes?: () => void;
+  HapticFeedback?: { notificationOccurred?: (type: "error" | "success" | "warning") => void };
 };
 
 // Matches the page background (themeColor in app/layout.tsx) so Telegram's own bars blend in.

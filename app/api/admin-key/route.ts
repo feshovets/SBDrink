@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   if (!player) return notFound();
 
   if (phase === "start") {
-    if (!allow(player)) return NextResponse.json({ error: "slow down" }, { status: 429 });
+    if (!allow(player, 12)) return NextResponse.json({ error: "slow down" }, { status: 429 });
     return NextResponse.json({ start: seal("start", player, START_TTL_MS) }, { headers: noStore });
   }
 

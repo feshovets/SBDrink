@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
 import { hasSupabase } from "@/lib/supabase";
 import { useTelegram } from "@/lib/telegram/client";
@@ -16,6 +15,7 @@ const CLAIM_GAP_MS = 1600;
 export function SiteHeader() {
   const t = useT();
   const path = usePathname();
+  const router = useRouter();
   // Hidden admin entry: hold the logo ~2 s. The server times the hold itself (start -> claim) and only then
   // hands out a one-time key; a bookmark slides in from the right and tapping it redeems the key.
   const tg = useTelegram();
@@ -53,11 +53,19 @@ export function SiteHeader() {
         if (key) {
           ticket.current = key;
           setTab(true);
+          try {
+            window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.("success");
+          } catch {}
         }
       }, wait),
     );
   };
-  const startHold = () => {
+  const startHold = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.button !== 0) return;
+    // Keep getting this pointer's events even if it drifts off the logo, so a small wobble doesn't cancel.
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {}
     held.current = false;
     startKey.current = null;
     const p = { startAt: null as number | null, held: false, claimed: false };
@@ -99,28 +107,30 @@ export function SiteHeader() {
 
   return (
     <div className="relative z-30 flex items-center gap-3">
-      <Link
-        href="/"
+      {/* Deliberately not an <a>: Android's WebView turns a long press on a link into its own "copy link"
+          menu and desktop webviews into a link drag, and either one kills the hidden admin hold. */}
+      <div
+        role="link"
+        tabIndex={0}
         aria-label="Scoutbytes"
-        className="flex min-h-11 touch-none select-none items-center [-webkit-touch-callout:none] [-webkit-user-drag:none]"
+        className="flex min-h-11 cursor-pointer touch-none select-none items-center [-webkit-touch-callout:none] [-webkit-user-drag:none]"
         draggable={false}
         onDragStart={(e) => e.preventDefault()}
         onPointerDown={startHold}
         onPointerUp={endHold}
-        onPointerLeave={endHold}
         onPointerCancel={endHold}
         onContextMenu={(e) => e.preventDefault()}
-        onClick={(e) => {
+        onKeyDown={(e) => {
+          if (e.key === "Enter") router.push("/");
+        }}
+        onClick={() => {
           if (held.current) {
-            e.preventDefault();
             held.current = false;
             return;
           }
           // On the home page the logo has nowhere to go, so it plays the gag instead.
-          if (path === "/") {
-            e.preventDefault();
-            playGag();
-          }
+          if (path === "/") playGag();
+          else router.push("/");
         }}
       >
         <Brand
@@ -133,7 +143,7 @@ export function SiteHeader() {
             playGag();
           }}
         />
-      </Link>
+      </div>
       {hasSupabase && (
         <span className="live-tag ml-auto leading-none">
           <i className="dot" />
