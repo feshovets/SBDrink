@@ -3,7 +3,7 @@
 The dashboard (`/`) and every player API are for signed-in Telegram users only. There are two ways in:
 
 - **Mini App**: players open the bot; the app sends Telegram's signed `initData` with every request.
-- **Browser** (desktop, the big-screen board): the "Log in with Telegram" button (Telegram Login Widget). After Telegram confirms, the server sets a signed, httpOnly session cookie (30 days).
+- **Browser** (desktop, the big-screen board): the "Увійти через Telegram" button. It sends the browser to Telegram's login page (`oauth.telegram.org`, the same flow as the Login Widget, without its unstyled iframe), which returns to `/` with the signed user in `#tgAuthResult`. After Telegram confirms, the server sets a signed, httpOnly session cookie (30 days).
 
 The old secret `/p/<token>` links are gone. The tables are not readable with the public Supabase key: the board comes from `/api/board`, which checks the Telegram identity first.
 

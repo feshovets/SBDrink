@@ -110,7 +110,7 @@ const DICT = {
   loginHint: "Таблиця відкривається після входу через Telegram.",
   loginFailed: "Вхід не вдався. Спробуй ще раз.",
   loginInactive: "Твій акаунт вимкнений. Напиши організатору.",
-  loginNotConfigured: "Вхід через Telegram ще не налаштований.",
+  loginBtn: "Увійти через Telegram",
   onbTitle: "Як тебе показувати в таблиці?",
   onbHint: "Ім'я і фото підтягнули з Telegram. Ім'я можна змінити.",
   onbContinue: "Продовжити",
