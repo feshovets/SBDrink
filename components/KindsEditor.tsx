@@ -30,7 +30,8 @@ export function KindsEditor() {
   async function onSave() {
     if (list.length === 0 || list.some((k) => !k.label.trim())) return setMsg(t("needLabel"));
     if (list.some((k) => !k.measures.some((m) => m.ml > 0))) return setMsg(t("needMeasure"));
-    await save(
+    try {
+      await save(
       list.map((k) => ({
         ...k,
         label: k.label.trim(),
@@ -40,14 +41,21 @@ export function KindsEditor() {
           .map((m) => ({ ml: m.ml, label: m.label.trim() || `${m.ml} мл` })),
         abv: Math.min(100, Math.max(0, k.abv)),
       })),
-    );
+      );
+    } catch (e) {
+      return setMsg(e instanceof Error ? e.message : String(e));
+    }
     setDraft(null);
     setMsg(t("saved"));
   }
 
   async function onReset() {
     if (!confirm(t("confirmResetKinds"))) return;
-    await reset();
+    try {
+      await reset();
+    } catch (e) {
+      return setMsg(e instanceof Error ? e.message : String(e));
+    }
     setDraft(null);
     setMsg(t("saved"));
   }

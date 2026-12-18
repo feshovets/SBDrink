@@ -1,15 +1,20 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 // Hidden admin entry, three signed steps (all HMAC-signed, so nothing can be forged without the secret):
 //   1. "start"   - issued when a logo hold begins (bound to the player, carries the server's timestamp)
 //   2. "ticket"  - issued on claim, only if the server measured a real ~2 s hold; single use, 30 s, same player
 //   3. "session" - cookie handed out when the ticket is redeemed at /api/admin-enter; gates /admin in proxy.ts
-// Set ADMIN_KEY_SECRET in production; without it a random per-process secret is used (dev only).
+// ADMIN_KEY_SECRET if set, else derived from the bot token: it must be the same in every serverless function
+// (proxy, admin-key, admin-enter), or a key issued by one is rejected by the next. Random only in local dev.
 type Kind = "start" | "ticket" | "session";
 type Payload = { p: string; t: number; exp: number; n: string };
 
 const g = globalThis as unknown as { __sbdSecret?: string; __sbdUsed?: Map<string, number>; __sbdHits?: Map<string, number[]> };
-const secret = () => process.env.ADMIN_KEY_SECRET ?? (g.__sbdSecret ??= randomBytes(32).toString("hex"));
+const secret = () =>
+  process.env.ADMIN_KEY_SECRET ??
+  (process.env.TELEGRAM_BOT_TOKEN
+    ? createHash("sha256").update(`sbd-admin:${process.env.TELEGRAM_BOT_TOKEN}`).digest("hex")
+    : (g.__sbdSecret ??= randomBytes(32).toString("hex")));
 const mac = (kind: Kind, body: string) => createHmac("sha256", secret()).update(`${kind}.${body}`).digest("base64url");
 
 export const ADMIN_COOKIE = "sbd_admin";

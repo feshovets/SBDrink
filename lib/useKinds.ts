@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { DEFAULT_KINDS, kindToRow, normalizeKind, rowToKind, toKindMap, type KindDef, type KindMap } from "./kinds";
+import { DEFAULT_KINDS, normalizeKind, rowToKind, toKindMap, type KindDef, type KindMap } from "./kinds";
 import { getBrowserClient, hasSupabase } from "./supabase";
+import { useTelegram } from "./telegram/client";
+import { adminAction } from "./adminApi";
 
 type Api = {
   kinds: KindDef[]; // active kinds, in display order
@@ -94,25 +96,23 @@ function useKindsRemote(): Api {
   const kinds = useMemo(() => list.filter((k) => k.active !== false), [list]);
   const byId = useMemo(() => toKindMap(list), [list]);
 
+  // Changes go through /api/admin (Telegram admins only); the editor is only reachable from /admin.
+  const tg = useTelegram();
   const persist = useCallback(
-    async (next: KindDef[]) => {
-      const sb = getBrowserClient();
-      const keep = new Set(next.map((k) => k.kind));
-      await sb.from("drink_kinds").upsert(next.map((k, i) => kindToRow(k, i)));
-      // Retire (not delete) removed kinds so old drinks keep their reference.
-      const retired = list.filter((k) => !keep.has(k.kind)).map((k) => k.kind);
-      if (retired.length) await sb.from("drink_kinds").update({ active: false }).in("kind", retired);
+    async (body: Record<string, unknown>) => {
+      const err = await adminAction(tg.initData, body);
       await load();
+      if (err) throw new Error(err);
     },
-    [list, load],
+    [tg.initData, load],
   );
 
   return {
     kinds,
     byId,
     ready: all !== null,
-    save: persist,
-    reset: () => persist(DEFAULT_KINDS),
+    save: (next: KindDef[]) => persist({ action: "saveKinds", kinds: next }),
+    reset: () => persist({ action: "resetKinds" }),
   };
 }
 

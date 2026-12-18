@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { hasSupabase } from "@/lib/supabase";
-import { resolvePlayer } from "@/lib/auth";
+import { resolveAdmin } from "@/lib/admin";
 import { HOLD_MIN_MS, START_TTL_MS, TICKET_TTL_MS, allow, open, seal } from "@/lib/adminKey";
 
 const notFound = () => new NextResponse("Not found", { status: 404 });
@@ -12,8 +12,8 @@ export async function POST(req: Request) {
   const body: unknown = await req.json().catch(() => null);
   const { phase, start } = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
 
-  // Mock mode has no accounts: the demo player stands in.
-  const player = hasSupabase ? (await resolvePlayer(req))?.player.id : "demo";
+  // Admins only (everyone else sees nothing happen). Mock mode has no accounts: the demo player stands in.
+  const player = hasSupabase ? (await resolveAdmin(req))?.player.id : "demo";
   if (!player) return notFound();
 
   if (phase === "start") {

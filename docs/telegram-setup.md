@@ -87,4 +87,4 @@ alter table players add column if not exists username text;
 ## Not implemented (next steps)
 
 - Bot posting leaderboards to a group chat.
-- Admin UI gated by `TELEGRAM_ADMIN_IDS` (the id check exists server-side as `isAdminTelegramId`, the admin page still uses Supabase auth).
+- Admin: hold the logo ~2 s (admins only), then tap the bookmark. Admins are players with `players.is_admin = true` or ids in `TELEGRAM_ADMIN_IDS`; every admin action goes through `/api/admin` and is re-checked server-side (no Supabase Auth login).

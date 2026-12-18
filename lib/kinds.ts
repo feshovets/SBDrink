@@ -40,9 +40,9 @@ export const DEFAULT_KINDS: KindDef[] = [
   { kind: "tequila", label: "Текіла", icon: "shot", color: "#9fb83a", measures: SHOT, abv: 40, alcohol: true },
   { kind: "jager", label: "Єгер", icon: "jager", color: "#2f7d4f", measures: SHOT, abv: 35, alcohol: true },
   { kind: "wine", label: "Вино", icon: "wine", color: "#b3264f", measures: GLASS, abv: 12, alcohol: true },
-  { kind: "gin", label: "Джин", icon: "highball", color: "#3fa7a3", measures: SHOT, abv: 40, alcohol: true },
   { kind: "champagne", label: "Шампанське", icon: "champagne", color: "#e7c458", measures: GLASS, abv: 12, alcohol: true },
   { kind: "nalyvka", label: "Наливка", icon: "bottle", color: "#a8203a", measures: SHOT, abv: 25, alcohol: true },
+  { kind: "juice", label: "Сік", icon: "highball", color: "#f28b30", measures: [{ label: "200 мл", ml: 200 }, { label: "300 мл", ml: 300 }], abv: 0, alcohol: false },
 ];
 
 function parseMeasures(x: unknown): Measure[] | null {

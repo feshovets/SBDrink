@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
-import { getBrowserClient, hasSupabase } from "@/lib/supabase";
+import { hasSupabase } from "@/lib/supabase";
+import { useTelegram } from "@/lib/telegram/client";
+import { adminAction, adminHeaders } from "@/lib/adminApi";
 import { useKinds } from "@/lib/useKinds";
 import { KindsEditor } from "./KindsEditor";
 import { SiteHeader } from "./SiteHeader";
@@ -12,60 +13,45 @@ import { squareJpeg } from "@/lib/image";
 import { useT } from "@/lib/i18n";
 import { Avatar } from "./Avatar";
 
-const avatarPath = (id: string) => `${id}-${Date.now()}.jpg`;
-
 type P = { id: string; name: string; avatar_url: string | null };
 type D = { id: string; player_id: string; kind: string };
 
 export function AdminView() {
   const t = useT();
   const { kinds } = useKinds();
-  const [session, setSession] = useState<Session | null>(null);
+  const tg = useTelegram();
   const [players, setPlayers] = useState<P[]>([]);
   const [drinks, setDrinks] = useState<D[]>([]);
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [msg, setMsg] = useState("");
 
+  // Admin data comes from /api/admin, which checks the caller is a Telegram admin (initData or session cookie).
   const fetchAll = useCallback(async () => {
-    const sb = getBrowserClient();
-    const [p, d] = await Promise.all([
-      sb.from("players").select("id,name,avatar_url").order("created_at"),
-      sb.from("drinks").select("id,player_id,kind").eq("voided", false),
-    ]);
-    return { p: (p.data as P[]) ?? [], d: (d.data as D[]) ?? [] };
-  }, []);
+    const r = await fetch("/api/admin", { headers: adminHeaders(tg.initData, false), cache: "no-store" });
+    if (!r.ok) return null;
+    return (await r.json()) as { players: P[]; drinks: D[] };
+  }, [tg.initData]);
 
-  const load = useCallback(
-    () =>
-      fetchAll().then(({ p, d }) => {
-        setPlayers(p);
-        setDrinks(d);
-      }),
-    [fetchAll],
-  );
+  const load = useCallback(async () => {
+    const data = await fetchAll();
+    if (!data) return setMsg(t("genericErr"));
+    setPlayers(data.players);
+    setDrinks(data.drinks);
+  }, [fetchAll, t]);
 
   useEffect(() => {
-    if (!hasSupabase) return;
-    const sb = getBrowserClient();
-    sb.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
-    return () => data.subscription.unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    if (!session) return;
+    if (!hasSupabase || !tg.ready) return;
     let alive = true;
-    fetchAll().then(({ p, d }) => {
+    fetchAll().then((data) => {
       if (!alive) return;
-      setPlayers(p);
-      setDrinks(d);
+      if (!data) return setMsg(t("genericErr"));
+      setPlayers(data.players);
+      setDrinks(data.drinks);
     });
     return () => {
       alive = false;
     };
-  }, [session, fetchAll]);
+  }, [tg.ready, fetchAll, t]);
 
   if (!hasSupabase) {
     return (
@@ -82,76 +68,42 @@ export function AdminView() {
     );
   }
 
-  async function login(e: React.FormEvent) {
-    e.preventDefault();
-    const { error } = await getBrowserClient().auth.signInWithPassword({ email, password });
-    setMsg(error ? error.message : "");
-  }
+  const act = async (body: Record<string, unknown>) => {
+    setMsg(await adminAction(tg.initData, body));
+    load();
+  };
 
   async function uploadAvatar(id: string, file: File | undefined) {
     if (!file) return;
-    const sb = getBrowserClient();
-    const blob = await squareJpeg(file);
-    const path = avatarPath(id);
-    const up = await sb.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg" });
-    if (up.error) return setMsg(up.error.message);
-    const url = sb.storage.from("avatars").getPublicUrl(path).data.publicUrl;
-    await sb.from("players").update({ avatar_url: url }).eq("id", id);
+    const form = new FormData();
+    form.set("id", id);
+    form.set("file", await squareJpeg(file), "avatar.jpg");
+    const r = await fetch("/api/admin/avatar", { method: "POST", headers: adminHeaders(tg.initData, false), body: form });
+    if (!r.ok) setMsg(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? t("genericErr"));
     load();
   }
 
   async function addPlayer(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
-    const { error } = await getBrowserClient().from("players").insert({ name: name.trim() });
-    setMsg(error?.message ?? "");
+    await act({ action: "addPlayer", name: name.trim() });
     setName("");
-    load();
   }
 
-  async function add(id: string, kind: string) {
-    await getBrowserClient().from("drinks").insert({ player_id: id, kind });
-    load();
-  }
+  const add = (id: string, kind: string) => act({ action: "addDrink", id, kind });
 
-  async function removeOne(id: string, kind: string) {
+  function removeOne(id: string, kind: string) {
     const last = [...drinks].reverse().find((d) => d.player_id === id && d.kind === kind);
-    if (!last) return;
-    await getBrowserClient().from("drinks").update({ voided: true }).eq("id", last.id);
-    load();
+    if (last) act({ action: "voidDrink", id: last.id });
   }
 
-  async function removePlayer(p: P) {
-    if (!confirm(t("confirmRemove", { name: p.name }))) return;
-    await getBrowserClient().from("players").delete().eq("id", p.id);
-    load();
+  function removePlayer(p: P) {
+    if (confirm(t("confirmRemove", { name: p.name }))) act({ action: "removePlayer", id: p.id });
   }
 
-  async function resetNight() {
-    if (!confirm(t("confirmReset"))) return;
-    await getBrowserClient().from("drinks").update({ voided: true }).eq("voided", false);
-    load();
+  function resetNight() {
+    if (confirm(t("confirmReset"))) act({ action: "resetNight" });
   }
-
-  if (!session) {
-    return (
-      <>
-      <Lights />
-      <main className="mx-auto w-full max-w-sm px-4 py-6">
-        <div className="mb-5"><SiteHeader /></div>
-        <p className="section-label">{t("adminLabel")}</p>
-        <h1 className="mt-1 mb-5 text-2xl font-extrabold">{t("adminLogin")}</h1>
-        <form onSubmit={login} className="flex flex-col gap-3">
-          <input className="field" name="email" type="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label={t("email")} placeholder={t("email")} value={email} onChange={(e) => setEmail(e.target.value)} />
-          <input className="field" name="password" autoComplete="current-password" aria-label={t("password")} placeholder={t("password")} type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <button className="btn-game btn-primary p-3">{t("signIn")}</button>
-          <p className="text-sm text-gold">{msg}</p>
-        </form>
-      </main>
-    </>
-    );
-  }
-
 
   return (
     <>
